@@ -133,8 +133,16 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") cancelPress();
 });
 
+let requestedCharacter;
 window.petApi.onCharacter((id) => {
-  if (id !== currentCharacter) chooseCharacter(id);
+  requestedCharacter=id;
+  if(!currentActor || !window.petApi.deferCharacter){
+    if(!currentActor || id!==currentCharacter)chooseCharacter(id);
+  }else if(id!==currentCharacter){
+    poseSets[id].then(()=>{
+      if(requestedCharacter===id && currentCharacter!==id)chooseCharacter(id);
+    }).catch(console.error);
+  }
 });
 window.petApi.onActivity(onActivity);
 window.petApi.onReminder(()=>{
@@ -188,4 +196,4 @@ window.petApi.onPreferences(value=>{
   schedule();
 });
 
-currentActor = makeActor(currentCharacter);
+if(!window.petApi.deferCharacter)currentActor = makeActor(currentCharacter);

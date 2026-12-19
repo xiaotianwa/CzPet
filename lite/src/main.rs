@@ -7,9 +7,12 @@ use tauri::{
     AppHandle, Manager, WebviewUrl, WebviewWindow as Win, WebviewWindowBuilder as Builder,
 };
 mod input;
+mod config;
 mod install;
 mod instance;
 mod shortcut;
+mod uninstall;
+mod upgrade;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 #[derive(Default)]
 struct State {
@@ -24,7 +27,8 @@ fn send(app: &AppHandle, event: &str, value: V) {
 }
 fn screens(app: &AppHandle) -> tauri::Result<V> {
     let mut screens = app.available_monitors()?;
-    screens.sort_by_key(|s| *s.position() != tauri::PhysicalPosition::new(0, 0));
+    screens.retain(|s|s.work_area().size.width>0 && s.work_area().size.height>0);
+    screens.sort_by_key(|s| (*s.position() != tauri::PhysicalPosition::new(0, 0),s.position().x,s.position().y));
     Ok(V::Array(screens.iter().map(|s|{
   let a=s.work_area();
   json!({"x":s.position().x,"y":s.position().y,"width":s.size().width,"height":s.size().height,"scale":s.scale_factor(),
@@ -249,10 +253,10 @@ fn publish(app: &AppHandle, w: &Win, state: &State, mut v: V) -> Result<()> {
     for k in ["error", "startup", "timing"] {
         stored.as_object_mut().unwrap().remove(k);
     }
-    let temp = state.file.with_extension("tmp");
-    if fs::write(&temp, stored.to_string())
-        .and_then(|_| fs::rename(temp, &state.file))
-        .is_err()
+    if (old.is_null() || old["error"] != "" || old.as_object().is_none_or(|prev|
+        stored.as_object().unwrap().iter().any(|(k,x)| prev.get(k)!=Some(x))
+        || prev.get("x") != stored.get("x") || prev.get("y") != stored.get("y")))
+        && config::save(&state.file, &stored).is_err()
     {
         v["error"] = json!("保存失败，请检查目录的写入权限")
     }
@@ -273,6 +277,16 @@ fn handle(w: Win, op: &str, data: V) -> Result<V> {
         ("settings" | "setup", "move") => w.start_dragging()?,
         ("setup", _) => return install::handle(&w, &mut state.installer.lock().unwrap(), op, data),
         ("settings", "read") => return Ok(state.prefs.lock().unwrap().clone()),
+        ("settings", "releases") => {
+            use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+            use std::ptr::null;
+            let status = unsafe {
+                ShellExecuteW(std::ptr::null_mut(),windows_sys::w!("open"),
+                    windows_sys::w!("https://github.com/xiaotianwa/CzPet/releases/latest"),
+                    null(),null(),SW_SHOWNORMAL)
+            };
+            if status as isize <= 32 { return Err("无法打开默认浏览器".into()) }
+        }
         ("settings", "forward") => send(app, "update", data),
         ("settings", "action") => match data.as_str().unwrap_or("") {
             "min" => w.minimize()?,
@@ -281,16 +295,15 @@ fn handle(w: Win, op: &str, data: V) -> Result<V> {
             a => send(app, "update", json!([a])),
         },
         ("pet", "init") => {
-            let legacy = !state.file.exists() && !cfg!(feature = "verify");
+            let legacy = !state.file.exists() && !state.file.with_extension("bak").exists()
+                && !cfg!(feature = "verify");
             let file = if legacy {
                 PathBuf::from(env::var_os("APPDATA").unwrap())
                     .join("chenze-desktop-pet/settings.json")
             } else {
                 state.file.clone()
             };
-            let prefs = fs::read(&file)
-                .ok()
-                .and_then(|s| serde_json::from_slice::<V>(&s).ok())
+            let prefs = config::load(&file)
                 .unwrap_or_else(|| {
                     let id = fs::read_to_string(file.with_file_name("character.txt"))
                         .unwrap_or_default();
@@ -302,6 +315,7 @@ fn handle(w: Win, op: &str, data: V) -> Result<V> {
             );
         }
         ("pet", "publish") => publish(app, &w, &state, data)?,
+        ("pet", "dragTracking") => input::drag(data == true),
         ("pet", "startup") => return Ok(json!(startup(Some(data == true))?)),
         ("pet", "menu") => popup(&w, data.as_u64().unwrap_or(66))?,
         ("pet", "bounds") => place(&w, &data)?,
@@ -322,6 +336,12 @@ fn handle(w: Win, op: &str, data: V) -> Result<V> {
 }
 #[tauri::command]
 async fn host(window: Win, op: String, data: V) -> std::result::Result<V, String> {
+    // File staging and waiting for the previous process must not block the UI.
+    if window.label() == "setup" && op == "install" {
+        return tauri::async_runtime::spawn_blocking(move || {
+            handle(window, &op, data).map_err(|e| e.to_string())
+        }).await.map_err(|e| e.to_string())?;
+    }
     // Keep native window operations ordered even when multiple events arrive together.
     let (tx, rx) = std::sync::mpsc::channel();
     let app = window.app_handle().clone();
@@ -342,7 +362,7 @@ fn monitor(app: AppHandle) {
                 send(&app, "wake", V::Null)
             }
             last = std::time::SystemTime::now();
-            let current = screens(&app).ok();
+            let current = screens(&app).ok().filter(|v|v[0].is_object());
             if current != prev && current.is_some() {
                 send(&app, "monitor", current.clone().unwrap());
                 prev = current
@@ -353,22 +373,43 @@ fn monitor(app: AppHandle) {
                 full && unsafe {
                     windows_sys::Win32::UI::Shell::SHQueryUserNotificationState(&mut mode) == 0
                 } && matches!(mode, 2..=4);
-            if hidden != hide {
+            if hidden != hide && (if hide { w.hide() } else { w.show() }).is_ok() {
                 hidden = hide;
+                input::hidden(hide);
                 send(&app, "visibility", json!(hide));
-                let _ = if hide { w.hide() } else { w.show() };
             }
         }
     });
 }
 #[cfg(feature = "verify")]
 mod verify;
+fn installer_stem(name: &str) -> bool {
+    let mut stem = name.trim_end();
+    while let Some((base, suffix)) = stem.strip_suffix(')').and_then(|s|s.rsplit_once('(')) {
+        if suffix.is_empty() || !suffix.bytes().all(|b|b.is_ascii_digit()) {break}
+        stem = base.trim_end();
+    }
+    stem.to_ascii_lowercase().ends_with("-setup")
+}
+#[test]
+fn downloaded_installer_names() {
+    for name in ["ChenZePetLite-Setup","ChenZePetLite-Setup (1)","ChenZePetLite-SETUP(22) (3)"] {
+        assert!(installer_stem(name));
+    }
+    for name in ["ChenZePetLite","ChenZePetLite (1)","demo-Setup backup","demo-Setup (portable)"] {
+        assert!(!installer_stem(name));
+    }
+}
 fn main() {
+    if env::args_os().any(|a| a == "--uninstall") {
+        uninstall::run();
+        return;
+    }
     let installing = env::args_os().any(|a| a == "--install")
         || env::current_exe()
             .ok()
             .and_then(|p| p.file_stem().map(|s| s.to_string_lossy().to_lowercase()))
-            .is_some_and(|s| s.ends_with("-setup"));
+            .is_some_and(|s| installer_stem(&s));
     // Keep the handle alive for the whole event loop, before starting any WebViews.
     let _instance = if installing {
         None
@@ -415,6 +456,8 @@ fn main() {
                 ..Default::default()
             });
             if installing {
+                #[cfg(feature = "verify")]
+                verify::prepare_upgrade(app.handle())?;
                 let _setup =
                     Builder::new(app, "setup", WebviewUrl::App("installer/index.html".into()))
                         .decorations(false)

@@ -13,7 +13,11 @@ body:has(.buddy) nav button{height:39px}
 .about-title img{border-radius:18px;box-shadow:0 4px 12px #5436271a}
 .about-title h2{font-size:22px}
 .about-title span{vertical-align:middle;padding:3px 9px;border-radius:18px;font-size:12px;color:var(--deep);background:#fff9}
-.about-title>small{margin-left:auto;font-weight:600}
+.about-title{display:grid;grid-template-columns:auto 1fr auto;row-gap:8px}
+.version{display:grid;gap:6px;justify-items:center}
+.version .action{background:#fffcf7;color:var(--deep);padding:7px 11px;font-size:13px;border-radius:11px}
+.version .action:hover{background:white;box-shadow:0 2px 8px #54362716}
+#update-result{grid-column:1/-1}
 .about-title div{user-select:text}
 .about-title div small{display:block;margin-top:3px;font-weight:600}
 .credits>div{margin-top:12px;user-select:text}

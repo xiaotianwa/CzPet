@@ -83,6 +83,8 @@ async function buildFaces(id){
   const gold=id==="gold";
   const [base,detail]=await Promise.all(gold?[faceImage("gold")]:
     [faceImage("blond-base"),faceImage("blond-detail")]);
+  // The generated face layers outlive the source sheets.
+  for(const name of gold?["gold"]:["blond-base","blond-detail"])faceImages.delete(name);
   const layers=[];
   for(let i=2;i<=12;i++){
     const layer=textureCanvas(gold?340:380,gold?350:300);

@@ -15,6 +15,11 @@ pub fn acquire() -> io::Result<Option<OwnedHandle>> {
     acquire_named(name)
 }
 
+pub fn acquire_installer() -> io::Result<Option<OwnedHandle>> {
+    acquire_named(if cfg!(feature="verify") {r"Local\com.chenze.desktop-pet.lite.verify.setup"}
+        else {r"Local\com.chenze.desktop-pet.lite.setup"})
+}
+
 fn acquire_named(name: &str) -> io::Result<Option<OwnedHandle>> {
     let wide: Vec<_> = name.encode_utf16().chain([0]).collect();
     // Creation and the existence check are atomic. The last process handle

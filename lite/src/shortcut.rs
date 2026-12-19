@@ -25,7 +25,32 @@ fn target_of(path: &Path) -> Result<PathBuf> {
     }
 }
 
+pub fn installed_target(desktop: &Path) -> Option<PathBuf> {
+    let link = desktop.join("陈泽桌宠轻量版.lnk");
+    if !link.is_file() { return None; }
+    std::thread::spawn(move || {
+        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().ok()? };
+        let _apartment = Apartment;
+        target_of(&link).ok()
+    }).join().ok().flatten()
+}
+
+pub struct LinkChange {
+    pub path: PathBuf,
+    old: Option<Vec<u8>>,
+}
+impl LinkChange {
+    pub fn restore(&self) -> std::io::Result<()> {
+        if let Some(data) = &self.old { std::fs::write(&self.path, data) }
+        else if self.path.try_exists()? { std::fs::remove_file(&self.path) }
+        else { Ok(()) }
+    }
+}
+#[cfg(test)]
 pub fn create(desktop: &Path, target: &Path) -> Result<PathBuf> {
+    Ok(update(desktop, target)?.path)
+}
+pub fn update(desktop: &Path, target: &Path) -> Result<LinkChange> {
     if !target.is_file() { return Err("未找到已安装的桌宠".into()); }
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()? };
     let _apartment = Apartment;
@@ -41,7 +66,12 @@ pub fn create(desktop: &Path, target: &Path) -> Result<PathBuf> {
                 continue;
             }
         }
-        unsafe {
+        let change = LinkChange {
+            old: if path.try_exists()? { Some(std::fs::read(&path)?) } else { None },
+            path: path.clone(),
+        };
+        let save = || -> Result<()> {
+          unsafe {
             let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
             let exe = HSTRING::from(target.as_os_str());
             link.SetPath(&exe)?;
@@ -49,11 +79,17 @@ pub fn create(desktop: &Path, target: &Path) -> Result<PathBuf> {
             link.SetIconLocation(&exe, 0)?;
             link.SetDescription(windows::core::w!("启动陈泽桌宠轻量版"))?;
             link.cast::<IPersistFile>()?.Save(&HSTRING::from(path.as_os_str()), true)?;
+          }
+          if target_of(&path)?.canonicalize()? != target.canonicalize()? {
+              return Err("快捷方式目标校验失败".into());
+          }
+          Ok(())
+        };
+        if let Err(e) = save() {
+            change.restore()?;
+            return Err(e);
         }
-        if target_of(&path)?.canonicalize()? != target.canonicalize()? {
-            return Err("快捷方式目标校验失败".into());
-        }
-        return Ok(path);
+        return Ok(change);
     }
     Err("同名快捷方式过多".into())
 }

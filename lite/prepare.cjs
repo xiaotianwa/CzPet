@@ -26,7 +26,8 @@ write('shared.js','window.shared=['+shared.join(',\n')+'];');
 write('bridge.js',read('bridge.js'));
 for(const [page,script] of [['renderer/index','app'],['renderer/settings','settings'],['installer/index','ui'],['renderer/reminder','reminder']]){
   const file=page+'.html';
-  const html=read('../'+file).replace("default-src 'self'", "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost");
+  const api=page==='renderer/settings'?' https://api.github.com/repos/xiaotianwa/CzPet/releases/latest':'';
+  const html=read('../'+file).replace("default-src 'self'", "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost"+api);
   const tags='<script src="../shared.js"></script><script src="../bridge.js"></script>';
   const out=html.replace(/<script src="(\.\/)?(app|settings|ui|reminder)\.js">/,tags+'$&')
     .replace('../assets/brand/app.svg','../assets/brand/app.png')

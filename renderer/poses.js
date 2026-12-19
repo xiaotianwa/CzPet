@@ -1,10 +1,17 @@
 const poseSets = {};
 for (const id of ["gold","blond"]) {
-  const gold = id==="gold";
-  const img = new Image();
-  img.src="../assets/characters/"+(gold?"gold-contact":"blond")+"-poses.png";
-  poseSets[id]=Promise.all([img.decode(),buildFaces(id).catch(err=>console.error(err)),loadStanding(id)])
-    .then(([,faces,standing])=>({...loadFigure(img,id),faces,standing}));
+  let ready;
+  Object.defineProperty(poseSets,id,{enumerable:true,get(){
+    if(!ready){
+      const img = new Image();
+      img.src="../assets/characters/"+(id==="gold"?"gold-contact":"blond")+"-poses.png";
+      ready=Promise.all([img.decode(),buildFaces(id).catch(err=>console.error(err)),loadStanding(id)])
+        .then(([,faces,standing])=>({...loadFigure(img,id),faces,standing}))
+        .catch(e=>{ready=undefined;throw e});
+    }
+    return ready;
+  }});
+  if(!window.petApi?.deferCharacter)void poseSets[id];
 }
 function mouseDevice(c,gold,s) {
   const {x,y}=mouseCenter(gold,s);

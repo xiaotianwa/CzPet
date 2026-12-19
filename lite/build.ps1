@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
+    node --test tools/stability.test.cjs
+    if ($LASTEXITCODE) { throw "Bridge tests failed" }
     cargo test --release --locked
     if ($LASTEXITCODE) { throw "Rust tests failed" }
     cargo build --release --locked

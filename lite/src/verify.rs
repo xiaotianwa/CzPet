@@ -32,25 +32,57 @@ pub fn report(app: &AppHandle, data: V) -> Result<V> {
 pub fn watch(w: &Win) {
     let a = w.app_handle().clone();
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(18));
+        std::thread::sleep(Duration::from_secs(if env::var_os("CZ_SOAK").is_some(){200}else{18}));
         println!("TIMEOUT");
         a.exit(2);
     });
 }
+pub fn prepare_upgrade(app: &AppHandle) -> std::io::Result<()> {
+    if env::var_os("CZ_VERIFY_UPGRADE").is_none() { return Ok(()); }
+    let state = app.state::<State>();
+    let base = state.file.parent().unwrap();
+    let dir = base.join("ChenZePetLite");
+    fs::create_dir(&dir)?;
+    let target = dir.join(upgrade::EXE);
+    if env::var_os("CZ_VERIFY_ROLLBACK").is_some() {
+        fs::write(base.join("测试 桌面"), b"blocked")?;
+    }
+    fs::copy(".build/oldverify-1.0.1.exe", &target)?;
+    assert_eq!(upgrade::version(&target).as_deref(), Some("1.0.1"));
+    fs::write(&state.file, r#"{"character":"blond","size":80}"#)?;
+    let child = std::process::Command::new(&target)
+        .env("WEBVIEW2_USER_DATA_FOLDER", base.join("old-webview")).spawn()?;
+    println!("upgrading PID {} at {:?}", child.id(), target);
+    Ok(())
+}
+
 pub fn wizard(w: &Win) {
     watch(w);
     let window = w.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(1250));
+        if env::var_os("CZ_VERIFY_UPGRADE").is_some() {
+            window.eval("window.checkUpgrade=true").unwrap();
+            if env::var_os("CZ_VERIFY_ROLLBACK").is_some() {
+                window.eval("window.checkRollback=true").unwrap();
+            }
+        }
         window.eval(r#"(async()=>{
  const report=data=>__TAURI__.core.invoke('host',{op:'report',data});
  try{
  const start=document.getElementById('start');
  if(start.disabled||!document.getElementById('location').value.includes('ChenZePetLite'))throw Error('setup');
  if(!document.getElementById('shortcut').checked)throw Error('shortcut not checked');
+ if(window.checkUpgrade && start.textContent!=='立即升级')throw Error('upgrade not detected');
+ if(window.checkUpgrade) await report('upgrade detected');
  start.click();
- for(let n=0;n<80&&!complete;n++)await new Promise(r=>setTimeout(r,100));
+ for(let n=0;n<100&&!complete&&!document.getElementById('error').textContent;n++)await new Promise(r=>setTimeout(r,100));
+ if(window.checkRollback){
+   if(complete||!document.getElementById('error').textContent.includes('程序已回滚'))throw Error('rollback not detected');
+   await report('rollback detected');await report('PASS');return;
+ }
  if(!complete)throw Error(document.getElementById('error').textContent);
+ if(window.checkUpgrade && document.querySelector('h1').textContent!=='升级完成')throw Error('upgrade failed');
  if(!document.getElementById('hint').textContent.includes('已创建桌面快捷方式'))throw Error('shortcut not created: '+document.getElementById('hint').textContent);
  await report('PASS');
  }catch(e){await report(String(e));await report('FAIL')}
@@ -60,6 +92,26 @@ pub fn wizard(w: &Win) {
 pub fn shown(w: &Win) -> tauri::Result<()> {
     println!("shown {} {:?}", w.label(), w.inner_size());
     if w.label() == "pet" {
+        if env::var_os("CZ_SOAK").is_some() {
+            return w.eval(r#"(async()=>{
+              const report=data=>__TAURI__.core.invoke('host',{op:'report',data});
+              try {
+                for(let n=0;n<90;n++){
+                  if(n>=15&&n<60){
+                    if(n%5===0)receive('update',['character',n%10?'gold':'blond']);
+                    receive('activity',{type:'key-down',slot:30,held:[30]});
+                    await new Promise(r=>setTimeout(r,70));
+                    receive('activity',{type:'key-up',slot:30,held:[]});
+                    receive('track',{x:300+n,y:500});
+                  }
+                  if(n===75)receive('visibility',true);
+                  if(n%10===0)await report({second:n,phase:n<15?'startup':n<60?'active':n<75?'idle':'hidden',canvases:document.querySelectorAll('canvas').length});
+                  await new Promise(r=>setTimeout(r,n>=15&&n<60?930:1000));
+                }
+                await report('PASS');
+              }catch(e){await report(String(e));await report('FAIL')}
+            })()"#);
+        }
         w.eval(format!(
             "window.compareFrames=()=>{};{}",
             include_str!("../frames.js").trim_end_matches([';', '\n', '\r']),

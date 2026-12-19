@@ -1,6 +1,6 @@
 {
   "productName": "陈泽桌宠轻量版",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "identifier": "com.chenze.desktop-pet.lite",
   "build": {
     "frontendDist": "web"

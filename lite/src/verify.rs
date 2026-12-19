@@ -47,10 +47,11 @@ pub fn wizard(w: &Win) {
  try{
  const start=document.getElementById('start');
  if(start.disabled||!document.getElementById('location').value.includes('ChenZePetLite'))throw Error('setup');
- document.getElementById('shortcut').checked=false;
+ if(!document.getElementById('shortcut').checked)throw Error('shortcut not checked');
  start.click();
- await new Promise(r=>setTimeout(r,1000));
+ for(let n=0;n<80&&!complete;n++)await new Promise(r=>setTimeout(r,100));
  if(!complete)throw Error(document.getElementById('error').textContent);
+ if(!document.getElementById('hint').textContent.includes('已创建桌面快捷方式'))throw Error('shortcut not created: '+document.getElementById('hint').textContent);
  await report('PASS');
  }catch(e){await report(String(e));await report('FAIL')}
  })()"#).unwrap();

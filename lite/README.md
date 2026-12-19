@@ -14,6 +14,8 @@
 
 面向 Windows x64，使用系统的 Microsoft Edge WebView2 Runtime。请先确认已安装该运行时。使用编译好的程序不需要 Node.js 或 Rust。当前构建未签名，请核对文件来源。
 
+**[下载安装版](https://github.com/xiaotianwa/CzPet/releases/latest/download/ChenZePetLite-Setup.exe) · [下载便携版](https://github.com/xiaotianwa/CzPet/releases/latest/download/ChenZePetLite.exe) · [全部版本和校验文件](https://github.com/xiaotianwa/CzPet/releases)**
+
 从 GitHub 的 **Code → Download ZIP** 得到的是源码。需要自行打包时，按下方「从源码构建」操作。已拿到程序的用户可以任选一种启动方式。
 
 | 文件 | 使用方式 |
@@ -22,7 +24,7 @@
 | `ChenZePetLite-Setup.exe` | 安装向导。选安装目录和是否创建桌面快捷方式。保留文件名末尾的 `-Setup`。 |
 | `ChenZePetLite-x64.zip` | 安装向导的压缩包。解压后运行其中的安装程序。 |
 
-默认安装到 `%LOCALAPPDATA%\Programs\ChenZePetLite`。自定义时选择上一级目录，向导会创建 `ChenZePetLite` 子目录。已有目录与同名快捷方式不会被覆盖。安装包和便携版共用同一个可执行文件，运行 `ChenZePetLite.exe --install` 也可进入向导。
+默认安装到 `%LOCALAPPDATA%\Programs\ChenZePetLite`。自定义时选择上一级目录，向导会创建 `ChenZePetLite` 子目录。重复安装相同版本可补建快捷方式。安装路径下已有不同版本时，向导会先要求确认替换。勾选创建快捷方式可更新旧桌宠链接，其他应用的同名链接会保留。安装包和便携版共用同一个可执行文件，运行 `ChenZePetLite.exe --install` 也可进入向导。
 
 **首次使用**　右击桌宠，选择「设置 → 形象与外观」，点击喜欢的角色。按住左键把角色拖到顺手的位置。关闭设置窗口后桌宠继续运行。右击托盘图标选择「退出桌宠」才会结束程序。
 
@@ -76,7 +78,7 @@
 | 按键没有文字 | 确认联动未暂停，再开启「键盘动作」和「显示按键名称」 |
 | 开机启动不生效 | 检查程序路径是否变化，以及 Windows 启动应用列表是否禁用了该项。重新打开设置核对状态 |
 | 启动时看不到新窗口 | 先检查是否已经有托盘图标，再检查 WebView2 运行时和安装目录 |
-| 安装提示目录已存在 | 向导不会覆盖现有文件。升级请按上方步骤替换便携程序，或选择其他父目录 |
+| 桌面快捷方式丢失 | 重新运行安装向导，选择原安装目录的上一级，勾选「创建桌面快捷方式」。如提示无法创建，请检查桌面写入权限后重试 |
 
 ## 从源码构建
 
@@ -103,7 +105,7 @@ Set-Location CzPet/lite
 | `lite/brand/`、`lite/about.*` | 应用图标、托盘、赞赏码和关于页 |
 | `assets/`、`installer/` | 两位角色使用的动作与表情图，以及安装向导界面 |
 
-在 `lite` 目录运行以下命令进行隔离验证。验证版使用临时配置，禁用真实键鼠监听和开机启动写入。安装测试会写入测试目录，不创建桌面快捷方式。
+在 `lite` 目录运行以下命令进行隔离验证。验证版使用临时配置，禁用真实键鼠监听和开机启动写入。安装测试会写入测试目录，在隔离目录中创建并验证快捷方式。
 
 ```powershell
 cargo test --release --locked

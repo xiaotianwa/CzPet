@@ -9,6 +9,7 @@ use tauri::{
 mod input;
 mod install;
 mod instance;
+mod shortcut;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 #[derive(Default)]
 struct State {

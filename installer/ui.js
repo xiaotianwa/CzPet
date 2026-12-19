@@ -32,9 +32,18 @@ $("start").onclick=async()=>{
   $("options").hidden=true;
   $("loading").hidden=false;
   $("start").textContent="正在安装…";
-  const result=await api.install($("shortcut").checked);
+  const replace=$("start").dataset.replace=== $("location").value && !!$("location").value;
+  const result=await api.install(replace?{shortcut:$("shortcut").checked,replace:true}:$("shortcut").checked);
+  delete $("start").dataset.replace;
   $("start").disabled=$("close").disabled=false;
   $("loading").hidden=true;
+  if(result.confirmReplace){
+    $("options").hidden=false;
+    $("error").textContent="目录中已有不同的 ChenZePetLite.exe。请先退出桌宠，确认后将替换该文件。";
+    $("start").dataset.replace=$("location").value;
+    $("start").textContent="确认替换并安装";
+    return;
+  }
   if(result.error){
     $("options").hidden=false;
     $("error").textContent=result.error;
@@ -47,5 +56,5 @@ $("start").onclick=async()=>{
   document.querySelector(".say").textContent="我们准备好啦！";
   $("description").textContent="小泽和玉米肠泽泽已经准备好陪你工作了。";
   $("start").textContent="启动桌宠";
-  $("hint").textContent=result.warning||"在系统托盘中也可以找到我们";
+  $("hint").textContent=result.shortcut?"已创建桌面快捷方式 · "+result.shortcut:result.warning||"在系统托盘中也可以找到我们";
 };

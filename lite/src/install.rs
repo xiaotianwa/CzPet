@@ -50,33 +50,45 @@ pub fn handle(w: &Win, plan: &mut Plan, op: &str, data: V) -> Result<V> {
             return Ok(json!(plan.folder));
         }
         "install" if !plan.installed && !plan.folder.as_os_str().is_empty() => {
-            fs::create_dir_all(plan.folder.parent().unwrap())?;
-            fs::create_dir(&plan.folder).map_err(|_| "目录已存在或无法写入，请选择其他位置")?;
+            fs::create_dir_all(&plan.folder).map_err(|_| "无法创建安装目录，请检查写入权限")?;
             w.eval("progress(15)")?;
-            let mut file = fs::File::create_new(&target)?;
-            std::io::copy(&mut fs::File::open(exe)?, &mut file)?;
-            file.sync_all()?;
-            drop(file);
-            w.eval("progress(85)")?;
-            plan.installed = true;
-            let mut warning = "";
-            if data == true
-                && !cfg!(feature = "verify")
-                && shell(
-                    r#"$ErrorActionPreference='Stop'
- $link=Join-Path ([Environment]::GetFolderPath('Desktop')) '陈泽桌宠轻量版.lnk'
- if(Test-Path -LiteralPath $link){exit 1}
- $s=(New-Object -ComObject WScript.Shell).CreateShortcut($link)
- $s.TargetPath=$env:CZ_TARGET
- $s.Save()"#,
-                    &target,
-                )
-                .is_err()
-            {
-                warning = "已安装，桌面快捷方式已存在或无法创建"
+            let existing = target.try_exists()?;
+            if existing && (target.symlink_metadata()?.file_type().is_symlink() || !target.is_file()) {
+                return Err("安装目标不是普通文件，请更换目录".into());
             }
+            if !existing || fs::read(&target)? != fs::read(&exe)? {
+                if existing && data["replace"] != true {
+                    return Ok(json!({"confirmReplace":true}));
+                }
+                let tmp = plan.folder.join(format!(".install-{}.tmp", std::process::id()));
+                let mut file = fs::File::create_new(&tmp)?;
+                let copied = std::io::copy(&mut fs::File::open(exe)?, &mut file)
+                    .and_then(|_| file.sync_all());
+                drop(file);
+                if copied.and_then(|_| fs::rename(&tmp, &target)).is_err() {
+                    let _ = fs::remove_file(tmp);
+                    return Err("无法写入程序，请先退出正在运行的桌宠并检查目录权限".into());
+                }
+            }
+            w.eval("progress(85)")?;
+            let shortcut = if data == true || data["shortcut"] == true {
+                let desktop = if cfg!(feature = "verify") {
+                    plan.folder.parent().unwrap().join("测试 桌面")
+                } else {
+                    w.path().desktop_dir()?
+                };
+                // Create ShellLink on its own STA regardless of the WebView apartment.
+                let installed_exe = target.clone();
+                let link = std::thread::spawn(move || shortcut::create(&desktop, &installed_exe))
+                    .join().map_err(|_| "创建快捷方式失败")?
+                    .map_err(|e|format!("程序已复制，但无法创建快捷方式。请检查桌面权限后重试，或取消勾选。{e}"))?;
+                Some(link.file_stem().unwrap().to_string_lossy().into_owned())
+            } else {
+                None
+            };
+            plan.installed = true;
             w.eval("progress(100)")?;
-            return Ok(json!({"warning":warning}));
+            return Ok(json!({"shortcut":shortcut}));
         }
         "start" if plan.installed => {
             Command::new(target).spawn()?;

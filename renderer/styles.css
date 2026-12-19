@@ -1,0 +1,104 @@
+:root {
+  color-scheme: light;
+  font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  --ink: #222a2b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+}
+
+body {
+  color: var(--ink);
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.actors {
+  position: absolute;
+  inset: 0;
+}
+
+.actor {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows:minmax(0,1fr);
+  place-items: end center;
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 260ms ease, translate 360ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  pointer-events: none;
+}
+
+.actor.entering {
+  opacity: 0;
+  translate: 0 18px;
+}
+
+.actor.leaving {
+  opacity: 0;
+  translate: 0 16px;
+}
+
+.body-motion {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  transform-origin: 50% 96%;
+  transform: scaleX(var(--flip, 1)) rotate(var(--tilt, 0deg));
+  transition: transform 340ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  will-change: transform, translate;
+}
+
+.actor[data-facing="left"] .body-motion {
+  --flip: -1;
+}
+
+.stage.is-dragging { cursor: grabbing }
+.actors { inset:3% }
+.work { position:absolute; inset:0; width:100%; height:100%; cursor:grab; pointer-events:auto }
+.actor.leaving .work { pointer-events:none }
+.actor.dragging .work { cursor:grabbing }
+.stage[data-rest="sleep"]::after { content:"Z z z"; position:absolute; top:12%; right:8%; color:#62483c; text-shadow:0 0 4px white; font:bold 22px Georgia; pointer-events:none }
+.actors { transition:filter .35s ease }
+.actors.quiet {filter:opacity(.5)}
+.stage { --pet-ink:#984831; }
+.stage[data-theme=gold] { --pet-ink:#884a12; }
+.stage[data-rest="sleep"]::after {
+  right:12%; top:20%; font-size:clamp(13px,8vw,26px);
+  color:var(--pet-ink); animation:dream 3.6s ease-in-out infinite;
+}
+@keyframes dream {
+  0%,100%{opacity:.12;transform:translate(-3px,5px) rotate(-9deg)}
+  47%{opacity:.88}
+  90%,100%{opacity:0;transform:translate(3px,-9px) rotate(5deg)}
+}
+
+.stage[data-bedtime]::before {
+  content:attr(data-bedtime);position:absolute;z-index:1;left:3%;top:5%;
+  font:600 clamp(10px,4.6vw,15px) "Microsoft YaHei UI",sans-serif;
+  background:#fff7eb;color:#77402e;padding:.4em .78em;
+  border:1px solid #ffb89c;border-radius:1em 1em .24em 1em;
+  box-shadow:0 2px 6px #612c2726;pointer-events:none;
+  animation:goodnight 2.9s ease both;
+}
+@keyframes goodnight{0%,100%{opacity:0;translate:0 3px}14%,84%{opacity:1;translate:0 0}}

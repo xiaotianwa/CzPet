@@ -1,0 +1,31 @@
+.brand img{border-radius:11px}
+body:has(.buddy) nav{gap:3px}
+body:has(.buddy) nav button{height:39px}
+@media(max-height:625px){.buddy{transform-origin:bottom;transform:scale(.74)}}
+@media(max-height:545px){.buddy{display:none}}
+#options.about{background:none;padding:0;border:none;box-shadow:none;display:grid;gap:14px}
+.about h2{font-size:17px;margin:0;line-height:1.4}
+.about p{font-size:13px;line-height:1.68;color:#74594e;margin:5px 0 0}
+.about small,.credits span{font-size:12px;color:var(--deep)}
+.about-title,.credits,.support{border-radius:20px;padding:18px 22px;border:1px solid var(--line);background:white}
+.about-title,.support{display:flex;align-items:center;gap:18px}
+.about-title{background:linear-gradient(120deg,var(--paper),var(--soft));border-color:var(--soft)}
+.about-title img{border-radius:18px;box-shadow:0 4px 12px #5436271a}
+.about-title h2{font-size:22px}
+.about-title span{vertical-align:middle;padding:3px 9px;border-radius:18px;font-size:12px;color:var(--deep);background:#fff9}
+.about-title>small{margin-left:auto;font-weight:600}
+.about-title div{user-select:text}
+.about-title div small{display:block;margin-top:3px;font-weight:600}
+.credits>div{margin-top:12px;user-select:text}
+.credits span{margin-left:9px}
+.credits p{margin-top:2px}
+.support{padding-block:12px;background:linear-gradient(105deg,white,var(--paper))}
+.support h2{color:var(--deep)}
+.support small{display:block;margin-top:10px;line-height:1.6}
+.support button{flex-direction:column;flex:none;border-radius:16px;background:white;border:1px solid var(--soft);padding:0 0 8px;color:var(--deep);font-size:12px}
+.support button:hover{border-color:var(--accent)}
+.support img{width:213px;border-radius:16px}
+#support-code{width:min(90vw,536px);padding:18px;text-align:center}
+#support-code img{display:block;width:100%;max-height:62vh;object-fit:contain}
+#support-code button{margin:auto;background:var(--deep);color:white;min-width:105px}
+@media(max-width:800px){.about-title,.credits,.support{padding-inline:15px;gap:12px}.about-title img{width:60px;height:60px}.support img{width:146px}}

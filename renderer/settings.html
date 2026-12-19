@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+  <title>陈泽桌宠 · 设置中心</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body data-theme="blond">
+  <aside>
+    <div class="brand">
+      <img width="45" height="45" src="../assets/brand/app.svg" alt="">
+      <div><b>陈泽桌宠</b><small>设置中心</small></div>
+    </div>
+    <nav aria-label="设置分类"></nav>
+    <div class="buddy" aria-hidden="true">
+      <div class="bubble"></div>
+      <div class="ground"></div>
+      <span class="star a"></span><span class="star b"></span><span class="star c"></span>
+      <img alt="">
+    </div>
+  </aside>
+  <main>
+    <header>
+      <div id="status" role="status"></div>
+      <button id="min" aria-label="最小化" title="最小化"></button>
+      <button id="close" aria-label="关闭设置" title="关闭设置"></button>
+    </header>
+    <div class="content">
+      <h1></h1>
+      <div class="cards">
+        <button data-id="blond" class="card" aria-label="小泽">
+          <span class="name">小泽</span><span class="badge"></span>
+          <span class="star a"></span><span class="star b"></span>
+          <img src="../assets/characters/blond-front.png" alt="">
+          <svg class="leopard" width="91" height="38" viewBox="0 0 91 38" aria-hidden="true">
+            <g fill="#c88353" stroke="#75402d" stroke-width="4" stroke-linecap="round">
+              <path d="M-1 6Q-8 21 7 23Q19 21 14 9Q10 3 5 6"/>
+              <path d="M27 27Q25 15 39 18Q49 21 41 32Q38 36 32 32"/>
+              <path d="M55 9Q47 6 51 1Q59-4 64 2Q67 12 59 10"/>
+              <path d="M65 38Q57 24 72 24Q85 23 81 37"/>
+            </g>
+          </svg>
+        </button>
+        <button data-id="gold" class="card" aria-label="玉米肠泽泽">
+          <span class="name">玉米肠泽泽</span><span class="badge"></span>
+          <span class="star a"></span><span class="star b"></span>
+          <img src="../assets/characters/gold-front.png" alt="">
+          <i></i><i></i><i></i>
+        </button>
+      </div>
+      <section id="options" aria-label="选项"></section>
+      <footer></footer>
+    </div>
+  </main>
+  <dialog>
+    <h2>恢复默认设置？</h2>
+    <p>将恢复小泽、默认大小和右下角位置，停止日常提醒，关闭开机启动，清除自定义偏好。</p>
+    <form method="dialog"><button>取消</button><button value="reset">恢复默认</button></form>
+  </dialog>
+  <script src="settings.js"></script>
+</body>
+</html>

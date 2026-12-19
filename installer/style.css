@@ -1,0 +1,49 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fffcf8;color:#422c24;display:grid;grid-template-columns:43% 1fr;height:100vh;overflow:hidden;user-select:none;font:14px "Microsoft YaHei UI",sans-serif}
+header{position:absolute;top:0;width:100%;height:38px;-webkit-app-region:drag;z-index:2}
+button,input{font:inherit;color:inherit}
+button{display:grid;place-items:center;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid #c7512f;outline-offset:2px}
+button:disabled{cursor:default;opacity:.62}
+svg{fill:none;width:20px;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#close{-webkit-app-region:no-drag;position:absolute;right:10px;top:9px;color:#805f52;width:32px;height:32px;border-radius:9px}
+#close:enabled:hover,#choose:hover{background:#ffeadc}
+aside{position:relative;background:radial-gradient(#a8571919 .9px,transparent 1.2px) 2px 2px/16px 16px,linear-gradient(148deg,#fff0cd,#ffdbb9 50%,#ffbc9c);overflow:hidden}
+aside:before{content:"";position:absolute;inset:115px -52px 15px;background:#fff5d87a;border-radius:50%;border:2px solid #fffae085}
+.say{position:relative;top:59px;width:max-content;margin:auto;padding:13px 21px;border:1px solid #fff;color:#7a4328;background:#fffef9;box-shadow:0 5px 0 #db855324;border-radius:25px;font-weight:600;letter-spacing:.6px;transform:rotate(-4deg)}
+.say:after{content:"";position:absolute;bottom:-9px;left:28%;width:21px;height:12px;background:#fffef9;clip-path:polygon(0 0,100% 0,15% 100%)}
+.floor{position:absolute;inset:80% -20% -15%;background:linear-gradient(#fff6da,#ffdfb6);border-radius:50%}
+.floor:before,.floor:after{content:"";position:absolute;top:38%;left:22%;background:#ae5e3529;border-radius:50%;width:29%;height:9%;filter:blur(2px)}
+.floor:after{top:32%;left:55%;width:23%}
+aside img{position:absolute;filter:drop-shadow(0 6px 4px #9a5e2924)}
+.blond{height:66%;bottom:5.5%;left:29%;transform:translateX(-64%) rotate(-4deg)}
+.gold{height:56%;bottom:7.5%;left:74%;transform:translateX(-50%) rotate(5deg);clip-path:polygon(0 0,100% 0,100% 99%,55% 99%,53% 84%,45% 84%,42% 99%,0 99%)}
+i{position:absolute;display:block;width:23px;aspect-ratio:1;background:#fffcf3;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 64%,50% 100%,37% 64%,0 50%,37% 36%)}
+i:first-of-type{left:11%;top:24%}
+i:nth-of-type(2){right:13%;top:29%;background:#ee813f;width:17px}
+i:nth-of-type(3){right:7%;top:25%;width:24px}
+i:nth-of-type(4){left:52%;top:60%;background:#ffb139;width:17px}
+main{display:flex;flex-direction:column;padding:48px 44px 24px;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:bold;font-size:17px}
+.brand img{width:43px;height:43px}
+small{font:600 12px "Segoe UI";color:#9d5934;background:#ffefdb;padding:3px 9px;border-radius:12px}
+h1{font-size:28px;letter-spacing:1px;margin:26px 0 7px}
+p{margin:0;color:#84685a;line-height:1.8;font-size:13px}
+#options,#loading,#done{margin-top:31px}
+label{font-size:13px;font-weight:600}
+.path{display:flex;width:100%;border-radius:12px;border:1px solid #edd9cb;margin:10px 0 17px;background:white;align-items:center;padding-right:5px}
+.path input{width:0;flex:1;background:none;padding:13px;border:none;color:#6c4c3f;font:13px "Segoe UI","Microsoft YaHei UI",sans-serif}
+#choose{width:35px;height:34px;border-radius:8px;color:#a44c28}
+.option{display:flex;gap:8px;align-items:center;font-weight:400;cursor:pointer}
+#shortcut{margin:0;width:16px;height:16px;accent-color:#c35b32}
+#error{color:#a13527;font-size:12px;margin:8px 0}
+#start{margin-top:auto;border-radius:14px;background:linear-gradient(100deg,#df6539,#ed8046);box-shadow:0 5px 13px #e165342c;color:white;font-size:16px;font-weight:700;height:48px;letter-spacing:2px}
+#start:hover:enabled{filter:brightness(.95)}
+footer{text-align:center;font-size:12px;color:#947868;margin-top:15px;height:20px}
+#loading div{display:flex;justify-content:space-between}
+progress{width:100%;height:12px;appearance:none;margin:14px 0}
+progress::-webkit-progress-bar{background:#f9e6d7;border-radius:10px}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#f49246,#ef6744);border-radius:10px}
+#done{background:#fff1df;border-radius:16px;padding:18px}
+#done strong{display:block;margin-bottom:6px}

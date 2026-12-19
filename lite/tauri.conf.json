@@ -1,0 +1,18 @@
+{
+  "productName": "陈泽桌宠轻量版",
+  "version": "1.0.0",
+  "identifier": "com.chenze.desktop-pet.lite",
+  "build": {
+    "frontendDist": "web"
+  },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": true
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "brand/app.ico"
+    ]
+  }
+}

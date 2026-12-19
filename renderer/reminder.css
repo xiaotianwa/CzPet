@@ -1,0 +1,20 @@
+html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;user-select:none}
+body{--edge:#f8b194;--tint:#ffefe3;--star:#f0895a;--origin:bottom;--dy:4px}
+body[data-theme=gold]{--edge:#efbf61;--tint:#fff2c7;--star:#eb9618}
+body[data-side=below]{--origin:top;--dy:-4px}
+section{position:absolute;inset:0;transform-origin:center var(--origin);animation:appear 6.45s ease-out both}
+svg{width:100%;display:block;filter:drop-shadow(0 2px 2px #4c26132b)}
+[data-side=below] svg{transform:scaleY(-1)}
+div{position:absolute;inset:8px 10px 20px;display:flex;align-items:center;justify-content:center;gap:8px}
+[data-side=below] div{inset-block:20px 8px}
+img{width:34px;height:34px;animation:nudge 2.6s .3s ease-in-out 2;transform-origin:50% 80%}
+strong{color:#482e25;font:700 14px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;white-space:nowrap}
+i{position:relative;width:13px;height:19px;color:var(--star)}
+i:before,i:after{content:"";position:absolute;width:11px;height:13px;background:currentColor;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 64%,50% 100%,37% 64%,0 50%,37% 36%)}
+i:after{bottom:0;right:0;width:6px;height:7px}
+@keyframes appear{
+  0%,100%{opacity:0;transform:translateY(var(--dy)) scale(.94)}
+  5%,93%{opacity:1;transform:none}
+}
+@keyframes nudge{0%,28%,100%{transform:none}9%{transform:rotate(-10deg)}18%{transform:rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){img,section{animation:none}}

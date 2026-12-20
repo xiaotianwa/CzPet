@@ -84,8 +84,8 @@ function projection(id,s){
   const gold=id==="gold",right=s.hands[0];
   const mouse=+(right.grip>.035 && right.x<(gold?125:145));
   const follow=phase((gold?240:300)-right.x,gold?180:235);
-  const x=(gold?68:67)+mix(s.shift*.38,gold?-21:-44,follow);
-  const y=s.dip*.55+(s.face?.lift||0);
+  const x=(gold?68:67)+mix(s.shift*.38,gold?-21:-44,follow)+(s.gesture?.bodyX||0);
+  const y=s.dip*.55+(s.face?.lift||0)+(s.gesture?.bodyY||0);
   const parts=s.hands.map((hand,j)=>{
     const [mx,my,...knuckles]=bind[id][mouse][j];
     const side=j?-1:1,grip=mouse&&!j;

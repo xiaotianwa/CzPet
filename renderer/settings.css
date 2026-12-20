@@ -115,3 +115,19 @@ nav button{height:42px}
 @media(max-height:555px){.illustration{height:96px;margin-bottom:15px}.reminder-card label:not(.copy){margin:12px 0;padding-top:12px}}
 @media(max-height:610px){.brand{height:69px}nav button{height:39px}}
 @media(max-height:540px){.buddy{display:none}}
+
+.personal{width:452px;background:#fffdfb;max-height:94vh;overflow:auto}
+.personal form{display:grid;grid-template-columns:1fr;gap:9px}
+.personal label,.personal .times,.personal .buttons{display:flex;align-items:center;gap:10px;font-size:13px}
+.personal label,.personal b{font-weight:600}
+.personal input{font:inherit;font-weight:400;background:white;color:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:text}
+.personal label input{width:70%;margin-left:auto}
+.personal .times{margin-top:6px;justify-content:space-between}.personal input[type=time]{width:31%}
+.personal small{color:var(--muted)}.personal .buttons{justify-content:flex-end;margin-top:8px}
+
+.walk-preview{width:580px;padding:18px 20px;background:#fffcf8}
+.walk-preview>div{display:flex;align-items:center;justify-content:space-between;color:var(--deep)}
+.walk-preview strong{font-size:18px;color:#412d28}
+.walk-preview button{gap:6px}
+.walk-preview button[aria-label]{min-width:32px;padding:6px;border-radius:50%}
+.walk-preview iframe{display:block;width:100%;height:220px;margin:15px 0;border:0;border-radius:16px;background:radial-gradient(#8c623020 1px,transparent 1.5px) 0 0/16px 16px,linear-gradient(var(--paper) 92%,var(--soft) 92%);pointer-events:none}

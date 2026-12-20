@@ -39,7 +39,7 @@ try {
         $run.Close()
     }
     if ($env:CZ_PREFS -eq 'remove') {
-        foreach ($item in @($prefs, [IO.Path]::ChangeExtension($prefs,'bak'))) {
+        foreach ($item in @($prefs, [IO.Path]::ChangeExtension($prefs,'bak'), (Join-Path (Split-Path $prefs) 'notes.json'), (Join-Path (Split-Path $prefs) 'desk.json'), (Join-Path (Split-Path $prefs) 'corn.json'))) {
             if ([IO.File]::Exists($item)) { Remove-Item -LiteralPath $item }
         }
     }

@@ -14,7 +14,7 @@ pub fn load(file: &Path) -> Option<Value> {
     read(file).ok().flatten().or_else(|| read(&file.with_extension("bak")).ok().flatten())
 }
 
-fn atomic(file: &Path, v: &Value) -> io::Result<()> {
+pub fn atomic(file: &Path, v: &Value) -> io::Result<()> {
     let temp = file.with_extension(format!("{}.tmp", std::process::id()));
     let mut out = fs::File::create_new(&temp)?;
     let result = (|| {

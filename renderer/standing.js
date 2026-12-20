@@ -35,6 +35,22 @@ function joint(parent,[x,y],roll,pitch=0){
 function standingBones(b,p){
   const {t,lean,lag,energy,pluck,amplitude=1}=p;
   const root=[1,0,0,0,0,1,0,0,0,0,1,0];
+  if(p.walk!==undefined){
+    const gold=b===standingBind.gold;
+    const body=joint(root,[b.axis,b.neck],p.angle*.44);
+    const bones=[root,body];
+    for(let i=0;i<2;i++){
+      const side=i?1:-1, beat=p.walk+i*Math.PI;
+      const step=Math.sin(beat)*p.stride, lift=Math.max(0,Math.sin(beat-.45))*p.stride;
+      const upper=joint(body,b.shoulder[i],-side*.07+step*.135,-step*.34);
+      const arm=joint(upper,b.elbow[i],-side*.06,.17+.13*lift);
+      const hand=joint(arm,b.wrist[i],step*.11);
+      const thigh=joint(body,b.hip[i],-.22*step,(gold?.58:.39)*lift+p.sit*.63);
+      const shin=joint(thigh,b.knee[i],.08*step,-.86*lift-.89*p.sit);
+      bones.push(upper,arm,hand,thigh,shin,joint(shin,b.ankle[i],step*.12,.24*lift));
+    }
+    return bones;
+  }
   const sway=amplitude*(.035*Math.sin(t*3.7)+.095*lean-.032*lag);
   const body=joint(root,[b.axis,b.neck],sway);
   const bones=[root,body];
@@ -129,7 +145,7 @@ const standingHeight=.74;
 function projectStanding(mesh,p,h){
   const {bind,verts,points}=mesh;
   const bones=standingBones(bind,p);
-  const scale=standingHeight/h, pivot=.19*h;
+  const scale=(p.height??standingHeight)/h, pivot=.19*h;
   const cs=Math.cos(p.angle),sn=Math.sin(p.angle);
   for(let i=0;i<points.length;i++){
     const {x,y,weights}=points[i];
@@ -141,7 +157,7 @@ function projectStanding(mesh,p,h){
       z+=f*(m[8]*x+m[9]*y+m[11]);
     }
     u-=bind.axis;v-=pivot;
-    verts[5*i]=2*scale*(cs*u-sn*v);
+    verts[5*i]=2*(scale*(cs*u-sn*v)+(p.offset||0));
     verts[5*i+1]=1-2*(p.top+scale*(pivot+sn*u+cs*v));
     verts[5*i+2]=-z/h;
   }

@@ -11,7 +11,7 @@ if(fs.existsSync(generated)){
 for(const folder of ['renderer','installer']){
   fs.cpSync('../'+folder,'web/'+folder,{recursive:true,filter:p=>!p.endsWith('.cjs')});
 }
-for(const name of ['characters/blond-front','characters/gold-front','characters/blond-poses',
+for(const name of ['characters/blond-side','characters/gold-side','characters/blond-front','characters/gold-front','characters/blond-poses',
   'characters/gold-contact-poses','expressions/blond-base','expressions/blond-detail','expressions/gold']){
   fs.cpSync('../assets/'+name+'.png','web/assets/'+name+'.png');
 }
@@ -24,12 +24,12 @@ const shared=['preferences','drag','reminders'].map(id=>{
 });
 write('shared.js','window.shared=['+shared.join(',\n')+'];');
 write('bridge.js',read('bridge.js'));
-for(const [page,script] of [['renderer/index','app'],['renderer/settings','settings'],['installer/index','ui'],['renderer/reminder','reminder']]){
+for(const [page,script] of [['renderer/index','app'],['renderer/settings','settings'],['installer/index','ui'],['renderer/reminder','reminder'],['renderer/extras','extras'],['renderer/desk','desk'],['renderer/snip','snip'],['renderer/popup','popup']]){
   const file=page+'.html';
   const api=page==='renderer/settings'?' https://api.github.com/repos/xiaotianwa/CzPet/releases/latest':'';
   const html=read('../'+file).replace("default-src 'self'", "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost"+api);
-  const tags='<script src="../shared.js"></script><script src="../bridge.js"></script>';
-  const out=html.replace(/<script src="(\.\/)?(app|settings|ui|reminder)\.js">/,tags+'$&')
+  const tags='<script src="../renderer/stroll.js"></script><script src="../shared.js"></script><script src="../bridge.js"></script>';
+  const out=html.replace('<script src="./poses.js">','<script src="./profile.js"></script><script src="./poses.js">').replace(/<script src="(\.\/)?(keyboard|settings|ui|reminder|extras|desk|snip|popup)\.js">/,tags+'$&')
     .replace('../assets/brand/app.svg','../assets/brand/app.png')
     .replace('<script src="settings.js">','<script src="about.js"></script><script src="settings.js">')
     .replace('</head>','<link rel="stylesheet" href="../renderer/about.css"></head>')
@@ -37,6 +37,12 @@ for(const [page,script] of [['renderer/index','app'],['renderer/settings','setti
   if(!out.includes(tags))throw Error(file);
   write(file,out);
 }
+const walk=read('../renderer/index.html')
+ .replace(/<main[^]*?<\/main>/,'<canvas width="1080" height="440"></canvas><script src="stroll.js"></script>')
+ .replace('./styles.css','./walk.css')
+ .replace('./app.js','./walk.js')
+ .replace('<script src="./poses.js">','<script src="./profile.js"></script><script src="./poses.js">');
+write('renderer/walk.html',walk);
 fs.writeFileSync('slots.json',JSON.stringify(require('../renderer/keyboard.js').caps.map(k=>k.code)));
 
 

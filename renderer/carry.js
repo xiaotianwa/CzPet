@@ -81,14 +81,14 @@ async function loadStanding(id){
 
 function paintStanding(c,gold,poses,s){
   const {img,align,back,mesh}=poses.standing;
-  const height=c.canvas.height*standingHeight,scale=height/img.height;
+  const height=c.canvas.height*(s.standing.height??standingHeight),scale=height/img.height;
   projectStanding(mesh,s.standing,img.height);
   if(drawSurface===undefined)drawSurface=createSurface();
   const frame=drawSurface?drawSurface(img,gold,{mesh}):softwareSurface(mesh,img);
   c.drawImage(frame,0,0,c.canvas.width,c.canvas.height);
   const pivot=img.height*.19;
   c.save();
-  c.translate(c.canvas.width/2,c.canvas.height*s.standing.top+pivot*scale);
+  c.translate(c.canvas.width*(.5+(s.standing.offset||0)),c.canvas.height*s.standing.top+pivot*scale);
   c.rotate(s.standing.angle);
   c.scale(scale,scale);
   c.translate(gold?-294:-341,-pivot);

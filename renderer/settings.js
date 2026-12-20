@@ -68,7 +68,15 @@ const sections=[
 ];
 
 
-if(window.showAbout)sections.push(["关于","note","",[]]);
+if(window.showAbout){
+  sections[2][3].splice(1,0,
+    ["entrance","spark","进场动画","角色先走到桌前，坐好后再摆上键盘和鼠标"],
+    ["dialogue","chat","情景对话","见面、摸头和休息时偶尔说句话，不影响日常提醒"],
+    ["personal","heart","专属称呼与台词","为当前角色设置昵称、五种回应和安静时段","编辑台词"],
+    ["stroll","location","桌边散步","空闲 90 秒后沿工作区底边走一圈，操作键鼠时回座"],
+    ["preview-walk","desktop","散步预览","在设置中查看起身、散步和回座的完整动作","预览散步"]);
+  sections.push(["关于","note","",[]]);
+}
 let state;
 function notice(text,error=false){
   $("#status").classList.toggle("error",error);
@@ -96,7 +104,7 @@ function sync(next){
     }
     input.disabled=(["keys","mouse"].includes(key)&&state.paused)||
       (["highlight","keyNames"].includes(key)&&(state.paused||!state.keys))||
-      (["autonomy","touch","sleep"].includes(key)&&!state.expressions)||
+      (["entrance","autonomy","touch","sleep"].includes(key)&&!state.expressions)||
       (["frequency","night"].includes(key)&&(!state.expressions||!state.autonomy));
   }
   syncLife();
@@ -128,7 +136,7 @@ function select(index){
     if(typeof kind==="string"){
       control=document.createElement("button");
       control.className="action";control.textContent=kind;
-      control.onclick=()=>key==="reset"?$("dialog").showModal():api.action(key);
+      control.onclick=()=>key==="reset"?$("dialog").showModal():key==="personal"?personalize():key==="preview-walk"?previewWalk():api.action(key);
     }else{
       if(Array.isArray(kind)){
         control=document.createElement("input");
@@ -203,4 +211,49 @@ function syncLife(){
     const desc=$('label[for="f-'+key+'"] small');
     if(desc)desc.textContent=state[key]&&next[key]?"下次提醒 "+new Date(next[key]).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false}):key==="water"?"定时提醒你喝口水":"定时提醒你起来走走";
   }
+}
+
+function personalize(){
+  const key=state.character+"Talk",profile=state[key]||{},gold=state.character==="gold";
+  const d=document.createElement("dialog");
+  d.className="personal";
+  d.innerHTML='<h2>'+(gold?'玉米肠泽泽':'小泽')+' · 专属台词</h2><p>称呼会加在问候和归来的开头，台词留空时用原句。</p><form><div class="times"><b>安静时段</b><input type="time" aria-label="开始" name="from"> 至 <input type="time" aria-label="结束" name="to"></div><small>仅暂停情景对话。可跨午夜，时间留空则全天可说话。</small><div class="buttons"><button type="button">取消</button><button>保存</button></div></form>';
+  const form=d.querySelector("form");
+  for(const [name,title,placeholder] of [
+    ["nick","怎么称呼你","例如，小新"],["hello","见面",gold?"玉米肠泽泽，报到。":"嗨，给我挪个小角落？"],
+    ["pat","摸头",gold?"发型……算了，随你。":"再摸一下，就一下！"],["break","休息",gold?"刚才那段，敲得挺快。":"手指也该下课啦。"],
+    ["return","归来",gold?"你回来啦，我没睡。":"回来啦，刚好想你了。"],["feed","投喂",gold?"这颗玉米，够甜。":"奶茶要加双份珍珠！"]
+  ]){
+    const label=document.createElement("label"),input=document.createElement("input");
+    input.name=name;input.maxLength=name==="nick"?6:14;input.placeholder=placeholder;
+    label.append(title,input);form.insertBefore(label,form.querySelector(".times"));
+  }
+  for(const input of form.querySelectorAll("input"))input.value=profile[input.name]||"";
+  form.querySelector("button").onclick=()=>d.close();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const data=Object.fromEntries(new FormData(form));
+    if((!data.from)!==(!data.to)||data.from&&data.from===data.to){
+      form.querySelector('small').textContent='请选择不同的开始和结束时间，或同时清空。';return;
+    }
+    change(key,data);d.close();
+  };
+  d.onclose=()=>d.remove();
+  document.body.append(d);d.showModal();
+}
+
+function previewWalk(){
+  const dialog=document.createElement("dialog");
+  dialog.className="walk-preview";
+  dialog.setAttribute("aria-label","桌边散步预览");
+  dialog.innerHTML='<div><strong>桌边散步</strong><button aria-label="关闭">'+icon("close")+'</button></div>'+
+    '<iframe title="散步动画" tabindex="-1"></iframe><div><span></span><button>'+icon("undo")+'重新播放</button></div>';
+  const frame=dialog.querySelector("iframe");
+  frame.src="walk.html?character="+state.character;
+  dialog.querySelector("span").textContent=state.character==="gold"?"玉米肠泽泽":"小泽";
+  dialog.querySelector("button").onclick=()=>dialog.close();
+  dialog.querySelector("div:last-child button").onclick=()=>frame.contentWindow.replay?.();
+  dialog.onclose=()=>dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
 }

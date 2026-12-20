@@ -2,12 +2,15 @@
 use serde_json::{json, Value as V};
 use std::{env, fs, path::PathBuf, sync::Mutex, time::Duration};
 use tauri::{
-    menu::{MenuBuilder, SubmenuBuilder},
+    menu::MenuBuilder,
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Manager, WebviewUrl, WebviewWindow as Win, WebviewWindowBuilder as Builder,
 };
 mod input;
 mod config;
+mod extras;
+mod desk;
+mod snip;
 mod install;
 mod instance;
 mod shortcut;
@@ -17,6 +20,9 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>
 #[derive(Default)]
 struct State {
     prefs: Mutex<V>,
+    message: Mutex<String>,
+    basket: Mutex<Vec<PathBuf>>,
+    talk: Mutex<String>,
     file: PathBuf,
     installer: Mutex<install::Plan>,
 }
@@ -66,37 +72,18 @@ fn startup(set: Option<bool>) -> Result<bool> {
     }
     Ok(active && !denied)
 }
-fn popup(w: &Win, size: u64) -> tauri::Result<()> {
-    let mut sizes = vec![
-        (50, "迷你"),
-        (66, "默认"),
-        (80, "中等"),
-        (100, "原始大小"),
-        (118, "最大"),
-    ];
-    if !sizes.iter().any(|v| v.0 == size) {
-        sizes.push((size, "自定义"));
-        sizes.sort()
-    }
-    let mut sub = SubmenuBuilder::new(w, "切换大小");
-    for (n, label) in sizes {
-        sub = sub.text(
-            n.to_string(),
-            format!("{}{}  {n}%", if n == size { "✓ " } else { "    " }, label),
-        )
-    }
-    w.popup_menu(
-        &MenuBuilder::new(w)
-            .text("settings", "设置")
-            .item(&sub.build()?)
-            .build()?,
-    )
-}
+mod popup;
 fn tray(app: &AppHandle, p: &V) -> tauri::Result<()> {
     let mark = |x: bool, name: &str| format!("{}{}", if x { "✓ " } else { "    " }, name);
     let gold = p["character"] == "gold";
     let menu = MenuBuilder::new(app)
         .text("settings", "设置中心")
+        .text("notes","桌面便签")
+        .item(&desk::shortcuts(app)?)
+        .text("basket","文件暂存篮")
+        .text("snip","截图贴图")
+        .text("phrases","常用短语")
+        .text("feed",if gold {"投喂玉米"}else{"投喂奶茶"})
         .separator()
         .text("blond", mark(!gold, "小泽"))
         .text("gold", mark(gold, "玉米肠泽泽"))
@@ -248,6 +235,7 @@ fn publish(app: &AppHandle, w: &Win, state: &State, mut v: V) -> Result<()> {
     {
         tray(app, &v)?
     }
+    if old["character"]!=v["character"] {if let Some(d)=app.get_webview_window("desk"){let _=d.eval("window.reloadDesk?.()");}}
     input::configure(&v);
     let mut stored = v.clone();
     for k in ["error", "startup", "timing"] {
@@ -274,6 +262,11 @@ fn handle(w: Win, op: &str, data: V) -> Result<V> {
         return verify::report(app, data);
     }
     match (w.label(), op) {
+        ("desk",_)=>return desk::handle(&w,&state,op,data),
+        (label,_) if label.starts_with("snip-")=>return snip::handle(&w,op,data),
+        ("bubble","talkText")=>return Ok(state.talk.lock().unwrap().clone().into()),
+        ("notes",_)|("pet","nextNote"|"notifyNote")|("bubble","noteText")=>
+            return extras::handle(&w,&state,op,data),
         ("settings" | "setup", "move") => w.start_dragging()?,
         ("setup", _) => return install::handle(&w, &mut state.installer.lock().unwrap(), op, data),
         ("settings", "read") => return Ok(state.prefs.lock().unwrap().clone()),
@@ -317,11 +310,13 @@ fn handle(w: Win, op: &str, data: V) -> Result<V> {
         ("pet", "publish") => publish(app, &w, &state, data)?,
         ("pet", "dragTracking") => input::drag(data == true),
         ("pet", "startup") => return Ok(json!(startup(Some(data == true))?)),
-        ("pet", "menu") => popup(&w, data.as_u64().unwrap_or(66))?,
+        ("pet", "menu") => popup::show(app)?,
+        ("popup", _) => return popup::handle(&w, op, data),
         ("pet", "bounds") => place(&w, &data)?,
         ("pet", "clear") => clear(app),
         ("pet", "bubble") => {
             if w.is_visible()? {
+                *state.talk.lock().unwrap()=data["text"].as_str().unwrap_or_default().to_owned();
                 bubble(app, &data)?
             }
         }
@@ -424,10 +419,13 @@ fn main() {
         }
     };
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![host])
+        .invoke_handler(tauri::generate_handler![host,snip::pixels])
         .on_menu_event(|app, e| {
             let id = e.id().as_ref();
+            if desk::menu(app,id){return}
             match id {
+                "notes"=>{let _=extras::open(app);}
+                "feed"=>send(app,"feed",V::Null),
                 "quit" => app.exit(0),
                 "settings" => {
                     let _ = open_settings(app);
@@ -484,6 +482,7 @@ fn main() {
                     )
                     .build()?;
                 let handle = app.handle().clone();
+                desk::accept_drops(&pet);
                 pet.on_window_event(move |e| {
                     if matches!(e, tauri::WindowEvent::CloseRequested { .. }) {
                         handle.exit(0)

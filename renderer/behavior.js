@@ -1,5 +1,5 @@
 // One gesture at a time. Angles are radians, distances use the seated portrait's coordinates.
-const durations={look:3230,wrist:2080,
+const durations={look:3230,wrist:2080,hello:2660,feed:2380,notice:1640,
   yawn:2380,doze:2940,pat:1650,poke:760,wake:720};
 function gesture(name,start,sign=1){
   return {name,start,sign};
@@ -12,6 +12,40 @@ function sampleGesture(clip,now,gold){
   const z={name,dx:0,dy:0,roll:0,gaze:0,down:0,blink:0,twist:0,heart:0,mood:0};
   const k=gold?.74:1;
   switch(name){
+    case "hello":{
+      z.arrival=t;
+      const nod=ramp(1420,210)*(1-ramp(1660,380));
+      z.bodyY=nod*9;z.dy=nod*(gold?8:5);
+      z.gaze=(gold?-.65:.65)*(1-ramp(630,390));
+      z.down=.58*nod;
+      z.blink=ramp(1370,100)*(1-ramp(1510,170));
+      if(t>1790&&t<2290)z.mood=gold?4:10;
+      z.shine=ramp(1660,280)*(1-ramp(2160,450));
+      break;
+    }
+    case "feed":{
+      const reach=ramp(180,570)*(1-ramp(1310,480));
+      const bite=ramp(680,190)*(1-ramp(1290,210));
+      z.snack=t;
+      z.gaze=(gold?-.68:.72)*(1-ramp(220,520));
+      z.down=.63*reach;
+      z.dy=(gold?9:6)*reach+3*bite*Math.sin(t*.024);
+      z.roll=(gold?-.035:.046)*reach;
+      z.blink=bite;
+      z.heart=ramp(1290,240)*(1-ramp(1860,490));
+      if(t>1320&&t<2070)z.mood=gold?4:10;
+      break;
+    }
+    case "notice":{
+      const pause=ramp(220,510)*(1-ramp(865,775));
+      z.gaze=sign*(gold?.32:.54)*hold(170,520);
+      z.down=gold?.34*pause:-.14*pause;
+      z.dx=sign*(gold?1.6:2.8)*pause;
+      z.dy=(gold?3.8:1.8)*pause;
+      z.roll=sign*(gold?.016:.031)*pause;
+      z.bodyX=sign*(gold?1.2:1.9)*ramp(345,520)*(1-ramp(910,730));
+      break;
+    }
     case "look":{
       if(gold){
         const drift=hold(1150,970);
@@ -75,7 +109,7 @@ function sampleGesture(clip,now,gold){
 }
 function blendOut(next,previous,elapsed,span){
   for(const key of Object.keys(previous)){
-    if(typeof previous[key]!=="number"||key==="mood")continue;
+    if(typeof previous[key]!=="number"||["mood","snack","arrival"].includes(key))continue;
     const a=phase(elapsed,key==="twist"?Math.min(span,65):span);
     next[key]=mix(previous[key],next[key]||0,a);
   }
@@ -86,7 +120,7 @@ function blendOut(next,previous,elapsed,span){
 // first keystroke or mouse event never has to wait for an animation to finish.
 function newBehavior(now,random=Math.random){
   return {random,clip:null,last:null,exit:null,sign:1,sleeping:false,
-    next:now+8800,lastInput:-Infinity,work:0,keys:0,breakAt:0,nightAt:0};
+    next:now+8800,microAt:now+4600+1800*random(),lastInput:-Infinity,work:0,keys:0,breakAt:0,nightAt:0};
 }
 function startBehavior(b,name,now,sign){
   b.clip=gesture(name,now,sign??(b.sign*=-1));
@@ -99,6 +133,8 @@ function activityBehavior(b,event,now){
   const type=event.type;
   const waking=b.sleeping;
   b.sleeping=false;
+  if(type==="mouse-move"&&["hello","feed"].includes(b.clip?.name))return;
+  if(["hello","feed"].includes(b.clip?.name)){b.clip=null;b.exit=null}
   if(!["wake","pat","poke"].includes(b.clip?.name)){
     leaveBehavior(b,now,waking?348:185);
     if(waking)startBehavior(b,"wake",now);
@@ -107,6 +143,7 @@ function activityBehavior(b,event,now){
   if(type==="key-down")b.keys++;
   b.lastInput=now;
   b.next=now+8200;
+  b.microAt=now+5600;
 }
 function touchBehavior(b,type,now,dir){
   b.sleeping=false;
@@ -139,8 +176,14 @@ function behaviorAt(b,e,now,prefs,gold,holding,hour){
           action="doze";b.nightAt=now+76000;
         }
       }
+      if(!action && now>=b.microAt && idle>4000*pace &&
+          b.next-now>durations.notice+300 && now-e.lookAt>2200){
+        startBehavior(b,"notice",now);
+        b.microAt=now+(9700+7500*b.random())*pace;
+      }
       if(action){
         startBehavior(b,action,now);
+        b.microAt=now+durations[action]+(5100+2800*b.random())*pace;
         b.next=now+durations[action]+(11500+12500*b.random())*pace;
       }
     }

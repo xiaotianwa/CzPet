@@ -6,11 +6,21 @@ const defaults={
   through:false,snap:false,fullscreen:false,quiet:false,
   expressions:true,autonomy:true,frequency:2,night:true,touch:true,amplitude:100,sensitivity:100,sleep:10,
   water:false,waterMinutes:60,stand:false,standMinutes:45,
-  paused:false,keys:true,mouse:true,keyNames:false,highlight:true
+  paused:false,keys:true,mouse:true,keyNames:false,highlight:true,
+  entrance:true,dialogue:true,stroll:true,blondTalk:{},goldTalk:{}
 };
 const ranges={size:[50,118,2],opacity:[25,100,1],amplitude:[50,125,5],sensitivity:[50,150,5]};
 function normalize(key,v){
   if(!Object.hasOwn(defaults,key))return;
+  if(key==="blondTalk"||key==="goldTalk"){
+    if(!v||typeof v!=="object"||Array.isArray(v))return;
+    const out={};
+    for(const k of ["nick","hello","pat","break","return","feed"]){
+      if(typeof v[k]==="string")out[k]=Array.from(v[k].replace(/[\x00-\x1f]/g,"").trim()).slice(0,k==="nick"?6:14).join("");
+    }
+    for(const k of ["from","to"])if(typeof v[k]==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v[k]))out[k]=v[k];
+    return out;
+  }
   if(key==="character")return typeof v==="string"&&Object.hasOwn(names,v)?v:undefined;
   if(key==="frequency")return [1,2,3].includes(v)?v:undefined;
   if(key==="sleep")return [0,5,10,20,30].includes(v)?v:undefined;

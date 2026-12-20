@@ -58,7 +58,11 @@ function sampleEmotion(e,now,holding=false,action=null){
   }
   const blinkTime=now-e.blinkAt;
   const slow=idle>60000?(e.gold?1.94:1.48):1;
-  if(blinkTime>210*slow)e.blinkAt=now+3000+4000*e.random();
+  if(blinkTime>210*slow){
+    const repeat=!e.repeat&&idle>2400&&idle<45000&&!action&&e.random()<(e.gold?.09:.16);
+    e.repeat=repeat;
+    e.blinkAt=now+(repeat?115+85*e.random():3000+4000*e.random());
+  }
   let blink=[8,9,10].includes(mood)?0:
     phase(blinkTime,67*slow)*(1-phase(blinkTime-94*slow,112*slow));
   if(action)blink=Math.max(blink,action.blink);
@@ -70,7 +74,7 @@ function sampleEmotion(e,now,holding=false,action=null){
   e.y=mix(e.y,e.ty*follow+(action?action.down:idle>60000?(e.gold?.5:.25):0),alpha);
   e.frame=now;
   const blend=phase(now-e.changed,asleep?360:175);
-  const breath=.5-.5*Math.cos(now*2*Math.PI/(asleep?5600:4600));
+  const breath=.5-.5*Math.cos(now*2*Math.PI/(asleep?5600:e.gold?4910:4270)+.22*Math.sin(now/3050));
   const nod=asleep?blend*6:e.previous===9?(1-blend)*6:0;
   return {mood,previous:e.previous,blend,blink,x:e.x,y:e.y,
     lift:nod-breath*(asleep?2:2.8),rest:asleep?"sleep":idle>30000?"quiet":"",

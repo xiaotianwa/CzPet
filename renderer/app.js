@@ -52,6 +52,7 @@ function makeActor(id, entering = false) {
         emotion.last=now;
         reaction(emotion,now,10,1650,4);
         touchBehavior(behavior,"pat",now,press.dir);
+        window.petApi.say?.("pat");
         schedule();
       }
     },550);
@@ -89,11 +90,36 @@ function chooseCharacter(id) {
   currentActor = makeActor(id, true);
   if (dragging) currentActor.classList.add("dragging");
   if (previous) {
+    if(prefs.entrance&&prefs.expressions&&window.petApi.deferCharacter)previous.remove();
     setView(previous.dataset.view, previous.dataset.facing);
     previous.classList.add("leaving");
     setTimeout(() => previous.remove(), 390);
+    if(window.petApi.deferCharacter)welcome();
   }
 }
+
+let waitingToEnter=false;
+function welcome(){
+  waitingToEnter=false;
+  if(paused||!currentActor||state.held.length||state.buttons.size)return;
+  if(dragging||carrying){waitingToEnter=true;return}
+  if(prefs.entrance&&prefs.expressions&&!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
+    const now=performance.now();
+    startBehavior(behavior,"hello",now);
+    currentActor.classList.add("arrived");
+    schedule();
+  }
+  if(behavior.clip?.name!=="hello")window.petApi.say?.("hello");
+}
+window.petApi.onEntrance?.(welcome);
+window.petApi.onFeed?.(()=>{
+  if(dragging||paused||!currentActor)return;
+  const now=performance.now();
+  waitingToEnter=false;
+  wake();clearPose();
+  startBehavior(behavior,"feed",now);
+  schedule();
+});
 
 function setView(view, facing = "right") {
   if (!currentActor) return;
@@ -112,10 +138,15 @@ function wake(){
 function onActivity(event) {
   if (paused || !currentActor) return;
   if (dragging) return;
+  // A menu selection can deliver its release after the command.
+  if(["mouse-move","mouse-up","key-up"].includes(event.type)&&["hello","feed"].includes(behavior.clip?.name))return;
+  waitingToEnter=false;
   if(event.type==="mouse-move")event={...event,nx:event.nx*prefs.sensitivity/100,ny:event.ny*prefs.sensitivity/100};
   const now=performance.now();
+  const returning=now-emotion.last>=Math.max(180000,emotion.sleepAfter??600000);
   activityBehavior(behavior,event,now);
   express(emotion,event,now);
+  if(returning&&event.type==="mouse-move")window.petApi.say?.("return");
   respond(event,prefs.keys&&prefs.keyNames);
 }
 
@@ -151,6 +182,7 @@ window.petApi.onReminder(()=>{
   schedule();
 });
 window.petApi.onDragStart(() => {
+  waitingToEnter=false;
   wake();
   // Release input, retaining the last wrist positions for a continuous return.
   const {moves,shift,dip,dx,dy,last}=state;
@@ -178,6 +210,7 @@ window.petApi.onDragEnd(() => {
   schedule();
 });
 window.petApi.onPaused((value) => {
+  waitingToEnter=false;
   wake();
 
   clearPose();
@@ -188,6 +221,7 @@ window.petApi.onPaused((value) => {
 window.petApi.onPreferences(value=>{
   const old=prefs;
   prefs={...prefs,...value};
+  if(!prefs.entrance&&behavior.clip?.name==="hello")leaveBehavior(behavior,performance.now(),150);
   if(!prefs.keyNames||!prefs.keys)for(const t of state.taps)t.project=false;
   actors.style.opacity=String(prefs.opacity/100);
   stage.dataset.theme=prefs.character;

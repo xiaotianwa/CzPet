@@ -83,6 +83,7 @@ function tick(){
   const now=performance.now();
   const sample=dragging?{}:poseAt(now,currentCharacter,state);
   if(carrying)carrying=sampleCarry(carry,emotion,sample,now,dragging,currentCharacter==="gold");
+  if(!carrying&&waitingToEnter)welcome();
   if(!paused||carrying){
     const holding=dragging||state.buttons.size||state.held.length;
     if(!carrying&&!paused)sample.gesture=behaviorAt(behavior,emotion,now,prefs,currentCharacter==="gold",holding);
@@ -90,13 +91,26 @@ function tick(){
     stage.dataset.rest=prefs.expressions?sample.face.rest:"";
     if(!prefs.expressions)sample.face={lift:sample.face.lift,mood:1,previous:1,blend:1,blink:0,x:0,y:0,fast:false};
   }
-  if(lastGoodnight||sample.gesture?.name==='doze')bedtimeNote(sample.gesture,now);
+  if((sample.gesture?.arrival>=1680||sample.gesture?.snack>=1400)&&behavior.clip&&!behavior.clip.spoke){
+    behavior.clip.spoke=true;
+    window.petApi.say?.(behavior.clip.name);
+  }
+  if(sample.gesture?.name==="wrist"&&behavior.clip&&!behavior.clip.spoke){
+    behavior.clip.spoke=true;
+    window.petApi.say?.("break");
+  }
+  if(prefs.dialogue!==false&&(lastGoodnight||sample.gesture?.name==='doze'))bedtimeNote(sample.gesture,now);
+  else if(stage.dataset.bedtime)delete stage.dataset.bedtime;
   sample.highlight=prefs.highlight;
+  if(!paused&&!carrying&&!dragging&&window.petApi.stroll){
+    const walk=window.petApi.stroll(now,!state.buttons.size&&!state.held.length&&sample.face.rest!=="sleep"&&!behavior.clip);
+    applyStroll(sample,walk,now,currentCharacter==="gold");
+  }
   if(sample.standing)sample.standing.amplitude=prefs.amplitude/100;
   actors.classList.toggle("quiet",!!prefs.quiet&&!dragging&&!paused&&emotion.typingCount>=4&&now-emotion.typing<1400);
   const work=currentActor?.querySelector(".work");
   if(work?.poses)paintPose(work,currentCharacter,work.poses,sample);
-  if(carrying){schedule();return}
+  if(carrying||sample.standing||sample.gesture?.arrival!==undefined){schedule();return}
   if(paused)return;
   if(now<state.until||sample.face.fast)schedule();
   else idleTimer=setTimeout(schedule,sample.face.rest==="sleep"?140:78);

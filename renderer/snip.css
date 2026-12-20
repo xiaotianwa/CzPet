@@ -1,0 +1,14 @@
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;user-select:none}
+body{--accent:#ec8f64;--tint:#fff2e8;cursor:crosshair;background:#31170e45;font:14px "Microsoft YaHei UI",sans-serif;color:#66371f}
+body[data-theme=gold]{--accent:#ffb333;--tint:#fff3ce}
+#box{display:none;position:absolute;outline:2px solid var(--accent);box-shadow:0 0 0 20000px #23180f62}
+#tip,#bar{background:var(--tint);border-radius:16px;border:1px solid var(--accent);position:fixed}
+#tip{top:24px;left:50%;transform:translateX(-50%);padding:11px 20px;pointer-events:none}
+body.selecting{background:rgba(0,0,0,.005)}.selecting #box{display:block}
+canvas,#bar,#bar span,.selecting #tip,.pinned #tip{display:none}
+body.pinned{cursor:move;background:transparent}
+.pinned canvas{display:block;width:100%;height:100%;background:white}
+.pinned:hover canvas{outline:2px solid var(--accent);outline-offset:-2px}
+.pinned:hover #bar,.fold #bar{display:flex;align-items:center;right:2px;top:2px;justify-content:space-between}
+.fold #bar{inset:0;padding:0 5px 0 14px}.fold canvas{display:none}.fold #bar span{display:block;font-size:13px}
+button{background:transparent;color:inherit;border:none;width:24px;height:24px;cursor:pointer;font-size:19px}

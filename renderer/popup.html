@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>桌宠菜单</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<main>
+<div class="identity"><span><img alt=""></span><b></b><button data-do="settings">设置</button></div>
+<section id="home">
+<div class="sizes" aria-label="桌宠大小"></div>
+<div class="tools">
+<button data-do="notes">桌面便签</button>
+<button data-do="shortcuts">快捷启动</button>
+<button data-do="basket">文件暂存篮</button>
+<button data-do="snip">截图贴图</button>
+<button data-do="phrases">常用短语</button>
+</div>
+<button data-do="feed"></button>
+</section>
+<section id="list" hidden>
+<button data-do="back">快捷启动</button>
+<div id="items"></div>
+<button data-do="quick">管理快捷入口</button>
+</section>
+</main>
+<script src="popup.js"></script>
+</body></html>

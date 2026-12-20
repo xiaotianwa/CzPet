@@ -45,7 +45,57 @@ function drawSeatedHead(c,gold,poses,rig,s){
   drawFace(c,gold,poses,{x:0,y:0},s.face);
   c.restore();
 }
+function drawTreat(c,gold,rig,t){
+  const enter=phase(t,420),reach=phase(t-250,530),out=phase(t-1280,580);
+  if(out===1)return;
+  c.save();
+  const mouthX=rig.x+(gold?212:257),mouthY=rig.y+(gold?321:274);
+  const arc=1-reach+out;
+  c.translate(mouthX+(gold?-1:1)*(arc*134+(gold?12:24)),mouthY+(gold?14:55)+arc*65-16*Math.sin(arc*Math.PI));
+  const scale=enter*(1-out);
+  c.scale(scale,scale);c.rotate(gold?.52-.66*reach:-.12);
+  const rect=(x,y,w,h,r,color,stroke=false)=>{
+    c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
+    if(stroke){c.lineWidth=2.7;c.strokeStyle='#754022';c.stroke()}
+  };
+  if(gold){
+    rect(-19,-44,38,84,18,'#d98c21',true);
+    for(let j=0;j<7;j++)for(let i=0;i<3;i++){
+      if(j===0&&i!==1&&t>960)continue;
+      rect(-16+i*11,-39+j*10,10,9,4,i===1?'#fff183':'#ffce46');
+    }
+    c.fillStyle='#7ca453';c.beginPath();c.moveTo(-2,49);
+    c.quadraticCurveTo(-28,37,-24,-7);c.quadraticCurveTo(-13,10,1,26);
+    c.quadraticCurveTo(19,0,26,-4);c.quadraticCurveTo(24,38,-2,49);c.fill();c.stroke();
+  }else{
+    c.strokeStyle='#753d36';c.lineWidth=9;c.lineCap='round';c.beginPath();
+    c.moveTo(-2,-19);c.lineTo(-5,-43);c.lineTo(-18,-52);c.stroke();
+    rect(-23,-23,46,58,10,'#ffecd9',true);
+    rect(-20,-10+reach*9,40,41-reach*9,8,'#e5a977');
+    for(let i=0;i<8;i++)rect(-17+i%4*9,13+Math.floor(i/4)*9,8,8,4,'#61352b');
+    rect(-27,-29,54,11,5,'#ffc0aa',true);
+  }
+  c.restore();
+}
 function paintAffection(c,gold,rig,b){
+  if(b?.shine>0){
+    c.save();
+    c.translate(rig.x+(gold?338:65),rig.y+(gold?119:123)-18*b.shine);
+    c.globalAlpha=b.shine;
+    c.scale(b.shine,b.shine);
+    for(const size of [15,8]){
+      c.fillStyle=gold?"#ffb72f":"#ffab92";
+      c.strokeStyle="#fffbe8";c.lineWidth=2.6;
+      c.beginPath();c.moveTo(0,-size*1.24);
+      for(let i=0;i<4;i++){
+        c.quadraticCurveTo(0,0,size*1.24,0);
+        c.rotate(Math.PI/2);
+      }
+      c.stroke();c.fill();
+      c.translate(gold?20:-20,25);
+    }
+    c.restore();
+  }
   if(!b?.heart)return;
   c.save();
   c.translate(rig.x+(gold?358:429),rig.y+(gold?116:110)-24*b.heart);

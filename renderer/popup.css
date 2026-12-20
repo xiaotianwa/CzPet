@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+:root{color:#452e27;font:14px "Microsoft YaHei UI",sans-serif;user-select:none}
+body{margin:9px;--deep:#a6472d;--tint:#ffe0d2;--light:#fff1ea;--accent:#e67b54}
+body.gold{--deep:#89470b;--tint:#ffe4a3;--light:#fff5d6;--accent:#efa11e}
+main{border:1px solid #ecd6c4;background:#fffdfa;border-radius:20px;overflow:auto;max-height:calc(100vh - 18px);padding:9px;box-shadow:0 3px 10px #471d082c;scrollbar-width:thin}
+button{border:none;cursor:pointer;background:none;display:flex;width:100%;gap:11px;align-items:center;padding:0 13px;border-radius:10px;height:38px;color:inherit;font:inherit}
+button:hover,button:focus-visible{background:var(--light);color:var(--deep);outline:none}
+button:active{transform:scale(.98)}
+svg{width:18px;height:18px;fill:none;stroke:var(--deep);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.identity{display:flex;align-items:center;padding:8px;gap:9px;border-radius:14px;background:radial-gradient(ellipse at 0 110%,var(--tint),transparent 85%),var(--light)}
+.identity span{width:43px;height:43px;overflow:hidden;border-radius:50%;background:#fffaf3;border:2px solid white}
+img{display:block;width:137%;margin:-18% 0 0 -18.5%}
+.gold img{width:110%;margin:-25% 0 0 -5%}
+.identity b{font-size:15px}
+.identity button{font-size:13px;margin-left:auto;width:auto;gap:4px;color:var(--deep);height:30px;padding:0 8px;background:#ffffffde}
+.identity button:hover,.identity button:focus-visible{box-shadow:0 0 0 1px var(--accent)}
+.identity svg{width:15px}
+.sizes{display:flex;gap:2px;margin:11px 0;padding:3px;background:#f7f3ee;border-radius:11px}
+.sizes button{font:600 12px "Segoe UI";color:#756259;padding:0;justify-content:center;height:28px;border-radius:8px}
+.sizes button[aria-pressed=true]{color:#fff;background:var(--deep)}
+.tools{padding:7px 0;margin-bottom:8px;border-block:1px solid #f3e5dc}
+[data-do=shortcuts] svg:last-child{margin-left:auto;width:15px}
+[data-do=feed],[data-do=quick]{background:var(--light);font-weight:600;justify-content:center;color:var(--deep);gap:7px}
+[data-do=feed]:hover,[data-do=quick]:hover,button:focus-visible{background:var(--tint)}
+[data-do=back]{font-weight:600;margin:6px 0;color:var(--deep)}
+#items{height:222px;overflow:auto;scrollbar-width:thin;margin-bottom:6px}
+#items span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

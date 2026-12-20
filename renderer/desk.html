@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+<title>桌面工具</title><link rel="stylesheet" href="desk.css"></head><body>
+<header><img src="../assets/brand/app.png" alt=""><strong>桌面工具</strong><button id="pin" aria-pressed="false">置顶</button><button id="min" title="最小化">−</button><button id="close" title="关闭">×</button></header>
+<nav><button data-tab="quick">快捷启动</button><button data-tab="basket">文件暂存篮</button><button data-tab="phrases">常用短语</button></nav>
+<section class="banner"><div><h1></h1><p></p></div><img alt="" id="buddy"></section>
+<section class="bar"><input id="search" type="search" placeholder="搜索" aria-label="搜索"><button id="add" class="primary"></button></section>
+<main></main>
+<footer><span id="caption"></span><button id="all">全选</button><button id="remove">移出</button><button id="drag" class="primary" title="按住鼠标左键拖到目标窗口">拖出文件</button></footer>
+<dialog><form><h2></h2>
+<label id="type">类型<select id="kind"><option value="app">应用程序</option><option value="folder">文件夹</option><option value="web">网址</option></select></label>
+<label>名称<input id="name" required maxlength="36" placeholder="例如，工作资料"></label>
+<label><span id="prompt">路径</span><textarea id="value" required maxlength="4096" rows="3"></textarea></label>
+<button id="choose" type="button">浏览本机…</button><div class="actions"><button type="button" id="cancel">取消</button><button class="primary" id="save">保存</button></div>
+<small role="alert"></small></form></dialog>
+<output role="status" hidden></output>
+<script src="desk.js"></script></body></html>

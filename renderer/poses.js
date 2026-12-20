@@ -5,13 +5,13 @@ for (const id of ["gold","blond"]) {
     if(!ready){
       const img = new Image();
       img.src="../assets/characters/"+(id==="gold"?"gold-contact":"blond")+"-poses.png";
-      ready=Promise.all([img.decode(),buildFaces(id).catch(err=>console.error(err)),loadStanding(id)])
-        .then(([,faces,standing])=>({...loadFigure(img,id),faces,standing}))
+      ready=Promise.all([img.decode(),buildFaces(id).catch(err=>console.error(err)),loadStanding(id),typeof loadProfile==="function"?loadProfile(id):null])
+        .then(([,faces,standing,profile])=>({...loadFigure(img,id),faces,standing,profile}))
         .catch(e=>{ready=undefined;throw e});
     }
     return ready;
   }});
-  if(!window.petApi?.deferCharacter)void poseSets[id];
+  if(!globalThis.petApi?.deferCharacter&&!globalThis.location?.pathname.endsWith("/walk.html"))void poseSets[id];
 }
 function mouseDevice(c,gold,s) {
   const {x,y}=mouseCenter(gold,s);
@@ -40,9 +40,39 @@ function paintPose(canvas,id,poses,s){
   const c=canvas.getContext("2d");
   const gold=id==="gold";
   c.resetTransform();c.clearRect(0,0,canvas.width,canvas.height);
-  if(s.standing)return paintStanding(c,gold,poses,s);
+  if(s.standing?.profile)return paintProfile(c,gold,poses.profile,s.standing);
+  if(s.standing){
+    const yaw=s.standing.yaw||0;
+    c.save();
+    c.translate(canvas.width*(.5+yaw*.024),0);
+    c.scale(1-.18*Math.abs(yaw),1);
+    c.translate(-canvas.width*.5,0);
+    paintStanding(c,gold,poses,s);
+    c.restore();return;
+  }
+  const entry=s.gesture?.arrival;
+  // Match the two portraits at the closed-eye frame. Blending them duplicates the glasses.
+  if(entry<1500){
+    const walk=phase(entry,1120),sit=phase(entry-1160,360);
+    const stride=1-phase(entry-760,350),beat=entry*Math.PI/(gold?315:265);
+    const step=Math.abs(Math.sin(beat))*stride;
+    const offset=(gold?.69:-.69)*(1-walk)+(gold?-.016:.098)*walk+(gold?.097:.031)*sit;
+    const top=.112-.008*step-(gold?.093:.062)*sit;
+    const height=.825+(gold?.277:.518)*sit;
+    c.save();
+    c.save();c.globalAlpha*=1-sit;c.fillStyle="#56332733";c.beginPath();
+    c.ellipse((.5+offset)*canvas.width,.936*canvas.height,canvas.width*.21,canvas.height*.023,0,0,Math.PI*2);
+    c.fill();c.restore();
+    paintStanding(c,gold,poses,{...s,standing:{walk:beat,stride,sit,offset,top,height,
+      angle:(gold?-1:1)*.036*Math.sin(beat)*stride}});
+    c.restore();return;
+  }
   const k=canvas.width/(gold?580:540);
   c.save();
+  if(s.strollSeat){
+    const f=s.strollSeat;
+    c.translate(canvas.width*(.5*f),canvas.height*(.42*f));c.scale(1-f,1-f);
+  }
   if(s.carry){
     const {angle,dy}=s.carry;
     const half=canvas.width/2;
@@ -58,8 +88,16 @@ function paintPose(canvas,id,poses,s){
     c.drawImage(poses.back,rig.x,rig.y);
     drawFace(c,gold,poses,rig,s.face);
   }
-  keyboard.draw(c,gold,s.highlight===false?[]:s.held);
-  mouseDevice(c,gold,s);
+  const keys=entry===undefined?1:phase(entry-1760,395);
+  const mouse=entry===undefined?1:phase(entry-2050,350);
+  if(keys){
+    c.save();c.globalAlpha=keys;c.translate(0,96*(1-keys));
+    keyboard.draw(c,gold,s.highlight===false?[]:s.held);c.restore();
+  }
+  if(mouse){
+    c.save();c.globalAlpha=mouse;c.translate(-91*(1-mouse),0);
+    mouseDevice(c,gold,s);c.restore();
+  }
   if(drawSurface===undefined)drawSurface=createSurface();
   const plate=poses.front[rig.mouse];
   {
@@ -68,6 +106,7 @@ function paintPose(canvas,id,poses,s){
   }
   if(s.gesture)drawSeatedHead(c,gold,poses,rig,s);
   paintAffection(c,gold,rig,s.gesture);
+  if(s.gesture?.snack!==undefined)drawTreat(c,gold,rig,s.gesture.snack);
   if(s.projections?.length)keyboard.drawProjections(c,s.projections);
   if(s.ring<1){
     c.save();c.globalAlpha=1-s.ring;c.lineWidth=3;

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../bridge.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'../../renderer/stroll.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'../bridge.js'),'utf8');
 const about=fs.readFileSync(path.join(__dirname,'../about.js'),'utf8');
 test('update checks are manual and compare numeric release components',async()=>{
   let tag='v1.0.10',calls=0,opened=false;
@@ -44,12 +44,12 @@ async function launch(prefs,screens=[display(1)],legacy=false){
     reminders.createSchedule(p,{...callbacks,now:()=>now,later:()=>0,cancel:()=>{}})}],
     location:{pathname:'/renderer/index.html'},document:{addEventListener(){}},
     addEventListener(k,v){if(k==='DOMContentLoaded')init=v},poseSets:{},console,
-    performance:{now:()=>now},clearTimeout(){},setTimeout(){},
+    Date:class extends Date {getHours(){return 23} getMinutes(){return 30}},performance:{now:()=>now},clearTimeout(){},setTimeout(){},
     __TAURI__:{core:{invoke:async(_,p)=>{
       if(p.op==='init')return {screens,cursor:{x:0,y:0},prefs,legacy};
       if(p.op==='publish')out.saved=p.data;
       if(p.op==='bounds')out.rect={...p.data};
-      if(p.op==='bubble')out.bubbles.push(p.data.kind);
+      if(p.op==='bubble'){out.bubbles.push(p.data.kind);out.text=p.data.text}
       if(p.op==='dragTracking')out.tracking.push(p.data);
     }}}};
   ctx.window=ctx;
@@ -104,6 +104,44 @@ test('mixed DPI drag resizes immediately and removal persists new bounds',async(
   assert.equal(app.saved.x,0);
   assert.equal(app.saved.y,app.rect.y);
 });
+test('dialogue respects cooldown, drag, visibility, opt-out and higher priority reminders',async()=>{
+  const app=await launch({});
+  const say=async scene=>{app.api.say(scene);await app.emit('wake')};
+  await say('hello');
+  await app.emit('activity',{type:'key-down'});
+  await say('hello');
+  await say('break');
+  assert.deepEqual(app.bubbles,['talk-hello']);
+  app.api.beginDrag();await say('pat');
+  await app.emit('track',{x:70,y:80});await say('pat');
+  app.api.endDrag();
+  await app.emit('update',['preview-water']);
+  await app.waitMinutes(10);await say('return');
+  assert.deepEqual(app.bubbles,['talk-hello','talk-pat','water']);
+  await app.emit('visibility',true);await say('return');
+  await app.emit('visibility',false);await app.emit('update',['dialogue',false]);
+  await say('return');await app.emit('update',['preview-stand']);
+  assert.deepEqual(app.bubbles,['talk-hello','talk-pat','water','stand']);
+});
+test('both arrivals settle and key presses interrupt without delaying input',()=>{
+  const scripts=['motion','emotion','behavior'].map(f=>fs.readFileSync(path.join(__dirname,'../../renderer/'+f+'.js'),'utf8'));
+  const m=vm.runInNewContext(scripts.join('\n')+'\n;({newBehavior,newEmotion,startBehavior,activityBehavior,behaviorAt})',
+    {keyboard:require('../../renderer/keyboard.js')});
+  for(const gold of [true,false]){
+    const b=m.newBehavior(0,()=>.2),e=m.newEmotion(0);
+    const at=t=>m.behaviorAt(b,e,t,preferences.defaults,gold,false,10);
+    m.startBehavior(b,'hello',0);
+    assert.equal(at(0).arrival,0);
+    assert.equal(at(1100).arrival,1100);
+    assert.ok(at(2100).shine>0);
+    assert.equal(at(2700),null);
+    assert.equal(at(5500).name,'notice');
+    m.startBehavior(b,'hello',6000);at(6200);
+    m.activityBehavior(b,{type:'key-down'},6201);
+    assert.equal(b.clip,null);
+    assert.equal(at(6230),null);assert.equal(at(6450),null);
+  }
+});
 test('disabling or resetting a pending reminder prevents stale bubbles',async()=>{
   const app=await launch({water:true,stand:true});
   await app.emit('visibility',true);await app.waitMinutes(60);
@@ -122,4 +160,63 @@ test('dragging while paused still moves, with one deferred reminder',async()=>{
   assert.deepEqual(app.tracking,[true,false]);
   assert.deepEqual(app.bubbles,['water']);
   assert.equal(app.saved.x,130);
+});
+
+test('stroll returns to the saved seat on input, completion and monitor changes',async()=>{
+  for(const character of ['blond','gold']){
+    const app=await launch({character,x:1780,y:350},[display(1.75)]);
+    const seat={...app.rect};
+    assert.equal(app.api.stroll(87000,true),undefined);
+    app.api.stroll(95000,true);
+    const middle=app.api.stroll(98500,true);
+    await new Promise(setImmediate);
+    assert.notEqual(app.rect.x,seat.x);
+    assert.equal(app.rect.y+seat.height,2100);
+    assert.equal(app.saved.x,seat.x);assert.ok(Number.isFinite(middle.walk));
+    await app.emit('activity',{type:'key-down'});
+    assert.deepEqual(app.rect,seat);
+    app.api.stroll(120000,true);app.api.stroll(128000,true);
+    await new Promise(setImmediate);
+    assert.deepEqual(app.rect,seat);
+    app.api.stroll(360000,true);app.api.stroll(362000,true);
+    await app.emit('monitor',[display(1.75)]);
+    assert.deepEqual(app.rect,seat);
+  }
+});
+test('quiet hours cross midnight, reminders remain available, profiles do not bleed',async()=>{
+  const app=await launch({blondTalk:{nick:'小新',hello:'早上好',from:'22:30',to:'06:15'},goldTalk:{nick:'大王',hello:'在吗'}});
+  app.api.say('hello');await app.emit('wake');
+  assert.deepEqual(app.bubbles,[]);
+  await app.emit('update',['preview-water']);
+  assert.deepEqual(app.bubbles,['water']);
+  await app.emit('update',['character','gold']);
+  app.api.say('hello');await app.emit('wake');
+  assert.equal(app.text,'大王，在吗');
+  assert.equal(app.saved.blondTalk.nick,'小新');
+});
+
+test('stroll faces the route, plants the stance foot and stops before turning',()=>{
+  const rig={};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../renderer/stroll.js'),'utf8'),rig);
+  for(const gold of [true,false])for(const dir of [1,-1]){
+    const distance=rig.strollRange(gold);
+    let last;
+    for(let t=0;t<=8000;t+=5){
+      const {travel,pose}=rig.sampleStroll(t,gold,dir,distance);
+      const x=travel*dir*distance;
+      assert.ok(travel>=0&&travel<=1);
+      if(last&&Math.abs(x-last.x)>1e-9){
+        assert.equal(pose.profile,true);
+        assert.equal(pose.turn,Math.sign(x-last.x));
+      }
+      if(t===4000){assert.equal(travel,1);assert.ok(!pose.profile)}
+      if(t===8000)assert.equal(travel,0);
+      const feet=pose.profile?[0,1].map(i=>rig.strollFoot(pose,i)):[];
+      for(const [i,foot] of feet.entries()){
+        if(!foot.lift&&!last?.feet[i]?.lift&&last?.feet[i]&&pose.turn===last.turn)
+          assert.ok(Math.abs(x+pose.turn*foot.x-last.x-last.turn*last.feet[i].x)<1e-8);
+      }
+      last={x,feet,turn:pose.turn};
+    }
+  }
 });

@@ -17,4 +17,12 @@ i:after{bottom:0;right:0;width:6px;height:7px}
   5%,93%{opacity:1;transform:none}
 }
 @keyframes nudge{0%,28%,100%{transform:none}9%{transform:rotate(-10deg)}18%{transform:rotate(6deg)}}
+.conversation section{animation-duration:3.85s}
+.note strong{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:19px;max-width:155px;font-size:13px}
+.note strong:before{content:"便签 · ";color:#ac521d}
+.conversation strong{font-size:14px;font-weight:600;letter-spacing:.25px}
+.conversation div{gap:6px}
+.conversation div:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--star);box-shadow:0 0 0 4px var(--tint)}
 @media(prefers-reduced-motion:reduce){img,section{animation:none}}
+
+.conversation strong{white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:18px;max-width:158px;font-size:13px;letter-spacing:0}

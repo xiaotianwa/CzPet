@@ -6,7 +6,73 @@ pub fn report(app: &AppHandle, data: V) -> Result<V> {
     }
     println!("{data}");
     match data.as_str(){
- Some("settings")=>open_settings(app)?,
+ Some("tools")=>{
+   let state=app.state::<State>();
+   *state.basket.lock().unwrap()=vec![env::current_exe()?,env::current_dir()?.join("Cargo.toml")];
+   desk::menu(app,"quick");
+ },
+ Some("tools-test")=>app.get_webview_window("desk").ok_or("desk")?.eval(include_str!("../verify-desk.js"))?,
+ Some("tools-ok")=>{
+   let w=app.get_webview_window("desk").ok_or("desk")?;
+   w.set_always_on_top(true)?;
+   snip::open(app)?;
+ },
+ Some("test-pin")=>{
+   let w=app.get_webview_window("desk").ok_or("desk")?;
+   let pin=app.get_webview_window("snip-0").ok_or("pin")?;
+   let a=w.inner_position()?;let p=pin.inner_position()?;
+   let x=a.x-p.x+30;let y=a.y-p.y+50;
+   if x<0||y<0{return Err("test windows on different monitors".into())}
+   pin.eval(format!("window.testArea=[{x},{y}];"))?;
+   pin.eval(r#"(async()=>{
+     const report=data=>__TAURI__.core.invoke('host',{op:'report',data});
+     try{
+       const [x,y]=window.testArea.map(n=>n/devicePixelRatio);
+       start={x,y};await window.onpointerup({button:0,clientX:x+150,clientY:y+90});
+       if(!pinned||canvas.width<120||canvas.getContext('2d').getImageData(0,0,1,1).data[3]!==255)throw Error('capture '+tip.innerText);
+       window.onwheel({preventDefault(){},deltaY:-1});
+       await native('theme');
+       if(zoom<=1)throw Error('zoom');
+       canvas.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));
+       await native('theme');
+       if(!fold)throw Error('fold');
+       await report('pin-ok');
+     }catch(e){await report(String(e)+e.stack);await report('FAIL')}
+   })()"#)?;
+ },
+ Some("pin-ok")=>{
+   app.get_webview_window("snip-0").ok_or("snip")?.close()?;
+   app.get_webview_window("desk").ok_or("desk")?.close()?;
+   send(app,"verified",data.clone());
+ },
+ Some("extras")=>extras::open(app)?,
+ Some("test-extras")=>app.get_webview_window("notes").ok_or("notes window")?.eval(include_str!("../verify-extras.js"))?,
+ Some("notes-ok")=>send(app,"verified",data.clone()),
+ Some("check-extras")=>{
+   let state=app.state::<State>();
+   let path=&state.file;
+   let notes:V=serde_json::from_slice(&fs::read(path.with_file_name("notes.json"))?)?;
+   if notes[0]["alerted"]!=true||*state.message.lock().unwrap()!="测试提醒"||
+       app.get_webview_window("bubble").is_none(){return Err("extra storage or reminder".into())}
+ },
+ Some("settings")=>popup::show(app)?,
+ Some("popup-check")=>app.get_webview_window("popup").ok_or("missing menu")?.eval(r#"
+ if(document.querySelector('.sizes [aria-pressed=true]')&&document.body.classList.contains('gold')){
+   document.querySelector('[data-do="settings"]').click();
+ }else native('report','FAIL');"#)?,
+ Some("walk-check")=>app.get_webview_window("settings").ok_or("settings")?.eval(r#"(async()=>{
+   try{
+     select(2);document.getElementById('f-preview-walk').click();
+     const frame=document.querySelector('.walk-preview iframe').contentWindow;
+     for(let n=0;n<55&&!frame.drawWalk;n++)await new Promise(r=>setTimeout(r,90));
+     frame.drawWalk(2100);const canvas=frame.document.querySelector('canvas'),left=canvas.toDataURL();
+     frame.drawWalk(5100);
+     if(canvas.toDataURL()===left)throw Error('static preview');
+     frame.replay();document.querySelector('.walk-preview').close();
+     await __TAURI__.core.invoke('host',{op:'report',data:'preview-ok'});
+   }catch(e){await __TAURI__.core.invoke('host',{op:'report',data:String(e)});await __TAURI__.core.invoke('host',{op:'report',data:'FAIL'})}
+ })()"#)?,
+ Some("preview-ok")=>send(app,"verified",data.clone()),
  Some("check")=>app.get_webview_window("settings").ok_or("settings")?.eval(r#"(async()=>{
  try {
    for(let i=0;i<7;i++)select(i);
@@ -16,11 +82,15 @@ pub fn report(app: &AppHandle, data: V) -> Result<V> {
    if(!code.open||!document.body.innerText.includes('mogujiao')||!document.body.innerText.includes('tingting99i')||document.querySelectorAll('.credits>div').length!==1)throw Error('about');
    code.querySelector('button').click();
    if(code.open)throw Error('close');
+   select(2);document.querySelector('#f-personal').click();
+   const form=document.querySelector('.personal form');
+   form.elements.namedItem('nick').value='小新';form.requestSubmit();
    select(0);document.querySelector('.card[data-id=blond]').click();center.update('size',80);center.update('water',true);
  } catch(e){await __TAURI__.core.invoke('host',{op:'report',data:'FAIL'})}
  })()"#)?,
  Some("confirm")=>{
  let p=app.state::<State>().prefs.lock().unwrap().clone();
+ if p["goldTalk"]["nick"]!="小新"{return Err("personal".into())}
  if p["water"]!=true||!p["timing"]["next"]["water"].is_number()||p["size"]!=80||p["character"]!="blond"||app.get_webview_window("bubble").is_none(){return Err(format!("settings: {p}").into())}
  },
  Some("PASS")=>app.exit(0),
@@ -32,7 +102,7 @@ pub fn report(app: &AppHandle, data: V) -> Result<V> {
 pub fn watch(w: &Win) {
     let a = w.app_handle().clone();
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(if env::var_os("CZ_SOAK").is_some(){200}else{18}));
+        std::thread::sleep(Duration::from_secs(if env::var_os("CZ_SOAK").is_some(){200}else{36}));
         println!("TIMEOUT");
         a.exit(2);
     });

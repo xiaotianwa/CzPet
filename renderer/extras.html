@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'">
+<title>桌面便签</title><link rel="stylesheet" href="extras.css"></head><body>
+<header><img src="../assets/brand/app.png" alt=""><strong id="title">桌面便签</strong><button id="pin" hidden>置顶</button><button id="min" title="最小化">−</button><button id="close" title="关闭">×</button></header>
+<main id="notes">
+<form><textarea required maxlength="120" placeholder="记下想做的事…" aria-label="便签内容"></textarea>
+<div class="line"><input type="datetime-local" title="提醒时间（可选）" aria-label="提醒时间"><button type="button" id="cancel" hidden>取消</button><button class="cta" id="save">记下</button></div></form>
+<div class="line summary"><b id="counter"></b><small>只保存在本机</small></div>
+<section id="rows"></section></main>
+<div id="error" role="alert"></div>
+<script src="extras.js"></script></body></html>

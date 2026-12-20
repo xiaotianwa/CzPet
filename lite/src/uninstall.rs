@@ -80,7 +80,7 @@ fn execute()->Result<()>{
         return Err("此程序与当前安装目录不符，已取消卸载。".into())
     }
     let _guard=instance::acquire()?.ok_or("请先从系统托盘退出桌宠，再卸载。")?;
-    let choice=message(&format!("即将卸载 {}\n\n是否保留角色、位置及提醒偏好？\n\n是：卸载并保留设置\n否：卸载并删除轻量版设置\n取消：不做更改",exe.display()),
+    let choice=message(&format!("即将卸载 {}\n\n是否保留设置、便签、快捷入口和短语？\n\n是：卸载并保留本地数据\n否：卸载并删除轻量版本地数据\n取消：不做更改",exe.display()),
         MB_YESNOCANCEL|MB_ICONQUESTION|MB_DEFBUTTON3);
     if choice==IDYES || choice==IDNO{
         cleanup(&exe,KEY,RUN,choice==IDNO)?.spawn()?;
@@ -112,6 +112,8 @@ mod tests {
             fs::write(&exe,b"fixture")?;
             fs::write(&prefs,b"{}")?;
             fs::write(prefs.with_extension("bak"),b"{}")?;
+            fs::write(base.join("notes.json"),b"[]")?;
+            fs::write(base.join("corn.json"),b"12")?;
             let link=crate::shortcut::create(&desk,&exe)?;
             let unrelated=desk.join("陈泽桌宠轻量版 (2).lnk");
             fs::write(&unrelated,b"unrelated")?;
@@ -124,6 +126,8 @@ mod tests {
             assert!(!exe.exists() && !link.exists() && unrelated.exists() && other.exists());
             assert_eq!(prefs.exists(),!remove);
             assert_eq!(prefs.with_extension("bak").exists(),!remove);
+            assert_eq!(base.join("notes.json").exists(),!remove);
+            assert_eq!(base.join("corn.json").exists(),!remove);
             assert!(user.open_subkey(&key).is_err());
             assert_eq!(startup.get_raw_value("ChenZePetLite").is_ok(),remove);
         }
